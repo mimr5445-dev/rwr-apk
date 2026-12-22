@@ -6,3 +6,8 @@ coverage/
 *.log
 .env*
 !.env.example
+# Android signing / build outputs (never commit keys or APKs)
+debug.keystore
+*.keystore
+*.apk
+dist-apk/
