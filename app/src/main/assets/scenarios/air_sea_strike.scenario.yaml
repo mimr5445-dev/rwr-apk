@@ -1,0 +1,99 @@
+meta:
+  title: عمليات حاملة الطائرات نيميتز والمسيّرات الانقضاضية
+  map: geopolitics_strait
+  duration_hint: 18s
+
+timeline:
+  - at: "0s"
+    camera:
+      focus: strait_gate
+      zoom: 0.94
+      duration: "1.0s"
+    caption:
+      text: "تحرك حاملة نيميتز وتأمين الممر البحري مع مسيّرات KD-12 ووحدات الاشتباك"
+    spawn:
+      - id: carrier_1
+        actor: nimitz_carrier
+        at: port_south
+        faction: blue
+      - id: drone_1
+        actor: vulcan_drone
+        at: capital_north
+        faction: blue
+      - id: pickup_1
+        actor: technical_pickup
+        at: { x: 235, y: 245 }
+        faction: blue
+      - id: soldier_red
+        actor: yemeni_combatant
+        at: { x: 1010, y: 185 }
+        faction: red
+      - id: pickup_red
+        actor: technical_pickup
+        at: peninsula_center
+        faction: red
+
+  - at: "1.0s"
+    move:
+      entity: carrier_1
+      to: strait_gate
+    callout:
+      id: c_fleet
+      target: carrier_1
+      text: "حاملة طائرات نيميتز CVN-68"
+      color: "#38bdf8"
+      duration: "6.5s"
+
+  - at: "1.5s"
+    move:
+      entity: pickup_1
+      to: coast_point_1
+
+  - at: "3.0s"
+    camera:
+      focus: { x: 760, y: 310 }
+      zoom: 1.04
+      duration: "1.4s"
+    caption:
+      text: "إطلاق مقاتلة F/A-18 من مقلاع الحاملة نحو الموقع المستهدف"
+    callout:
+      id: c_target
+      target: soldier_red
+      text: "نقطة اشتباك مستهدفة"
+      color: "#ef4444"
+      duration: "3.8s"
+    strike:
+      attacker: carrier_1
+      mode: airstrike
+      to: { x: 1010, y: 185 }
+      radius: 72
+      color: "#ef4444"
+
+  - at: "7.8s"
+    camera:
+      focus: { x: 560, y: 340 }
+      zoom: 1.04
+      duration: "1.4s"
+    caption:
+      text: "انقضاض مسيّرة KD-12 فولكان وتفجيرها المتشظي في شبه الجزيرة"
+    strike:
+      attacker: drone_1
+      mode: airstrike
+      to: peninsula_center
+      radius: 85
+      color: "#f97316"
+
+  - at: "11.0s"
+    caption:
+      text: "تغطية نارية برشاش 12.7 مم وتأمين الممر البحري بالكامل"
+    strike:
+      attacker: pickup_1
+      mode: bullet
+      to: peninsula_center
+      radius: 28
+      color: "#ea580c"
+    zone:
+      id: corridor_south
+      color: "#38bdf8"
+      opacity: 0.28
+      duration: "1.4s"

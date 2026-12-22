@@ -1,0 +1,106 @@
+{
+  "meta": {
+    "description": "إعدادات الحركة والفيزياء لكل الوحدات. عدّل القيم هنا ثم أعد بناء المشروع (bun run build) لتطبيقها.",
+    "version": 1
+  },
+
+  "tick": {
+    "rate": 60,
+    "comment": "عدد خطوات المحاكاة في الثانية. تغيير هذه القيمة يغيّر إحساس الحركة بالكامل؛ اتركها 60 إلا إذا كنت تعرف ماذا تفعل."
+  },
+
+  "mapSpeedScaling": {
+    "enabledWhenUnitScaleMultiplierBelow": 0.9,
+    "minFactor": 0.58,
+    "maxFactor": 1.0,
+    "comment": "على الخرائط الاستراتيجية المصغّرة (unitScaleMultiplier صغير) تُخفَّض سرعة الحركة تلقائياً حتى لا تبدو الوحدات تندفع بسرعة مبالغ فيها."
+  },
+
+  "acceleration": {
+    "comment": "عامل التسارع لكل نوع وحدة (كلما زاد الرقم وصلت الوحدة لسرعتها القصوى أسرع).",
+    "byKind": {
+      "person": 2.2,
+      "vehicle": 0.85,
+      "ship": 0.45,
+      "air": 1.15,
+      "building": 0.0
+    }
+  },
+
+  "air": {
+    "takeoffAltitudeLerpRate": 3.2,
+    "landingDescentRate": 2.2,
+    "cruiseAltitude": 1.0,
+    "landingApproachDistance": 48,
+    "landingMinAltitude": 0.15,
+    "bankMaxRad": 0.42,
+    "bankTurnFactor": 0.65,
+    "bankLerpRate": 5.0,
+    "bankDecayRate": 4.8,
+    "sharpTurnDiffThresholdRad": 0.65,
+    "sharpTurnDistanceThreshold": 130,
+    "sharpTurnMinThrottle": 0.55,
+    "sharpTurnCosClamp": 1.3194689,
+    "sharpTurnCosMultiplier": 0.7,
+    "comment": "إعدادات طيران/إقلاع/هبوط/ميلان الطائرات. bankMaxRad = أقصى زاوية ميلان بالجذور (0.42 ≈ 24 درجة)."
+  },
+
+  "groundTurn": {
+    "comment": "تخفيف سرعة السفن والمركبات داخل المنعطفات الحادة.",
+    "sharpTurnDiffThresholdRad": 1.25,
+    "minThrottleSharp": 0.18,
+    "minThrottleNormal": 0.34,
+    "cosClamp": 1.4137167
+  },
+
+  "pathFollowing": {
+    "airTurnAdvanceRadius": 20,
+    "groundTurnAdvanceMinTickMultiplier": 1.35,
+    "groundTurnAdvanceMaxCellMultiplier": 1.15,
+    "groundTurnAdvanceMaxAbs": 7,
+    "directMoveDistanceThreshold": 14,
+    "headingBlendFar": 0.38,
+    "headingBlendNear": 0.68,
+    "headingBlendNearDistance": 55,
+    "blockedHeadingCorrectionRate": 7.0,
+    "repathHeadingCorrectionRate": 8.0,
+    "comment": "سلوك تتبع المسار وتنعيم المنعطفات."
+  },
+
+  "repath": {
+    "cooldownMinTicks": 3,
+    "cooldownSeconds": 0.1,
+    "comment": "عند الاصطدام بعائق تعيد الوحدة حساب المسار. cooldownSeconds يتحول لتيكات حسب معدل التيك."
+  },
+
+  "obstacleSlide": {
+    "stepMin": 0.65,
+    "stepFactor": 0.85,
+    "probeAnglesRad": [0.35, 0.7, 1.05, 1.4, 1.85],
+    "angleCorrectionRate": 6.0,
+    "comment": "عندما يُسد الطريق، تنزلق الوحدة جانبياً بزاوية آمنة بدل التوقف."
+  },
+
+  "kamikazeDive": {
+    "startDistanceMax": 115,
+    "startDistanceRadiusMultiplier": 1.4,
+    "startDistanceMin": 58,
+    "minDiveProgress": 0.15,
+    "minAltitudeDuringDive": 0.08,
+    "diveAltitudeFactor": 0.92,
+    "impactDistance": 22,
+    "comment": "سلوك انقضاض المسيّرة الانتحارية (KD-12)."
+  },
+
+  "airstrike": {
+    "bombDropDistanceRadiusFactor": 0.5,
+    "bombDropDistanceMin": 28,
+    "bombDropDistanceMax": 44,
+    "bombFlightDurationSec": 0.78,
+    "flyPastDistance": 72,
+    "turnWingSideOffset": 96,
+    "turnWingBackOffset": 28,
+    "mapEdgeClampMargin": 28,
+    "comment": "سلوك طلعة القصف الجوي (إطلاق القنبلة ثم الالتفاف والعودة)."
+  }
+}

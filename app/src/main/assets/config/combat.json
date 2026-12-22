@@ -1,0 +1,131 @@
+{
+  "meta": {
+    "description": "إعدادات القتال والمقذوفات والانفجارات. عدّل القيم هنا ثم أعد بناء المشروع (bun run build) لتطبيقها.",
+    "version": 1
+  },
+
+  "strategicMapThreshold": {
+    "unitScaleMultiplierBelow": 0.6,
+    "comment": "الخرائط التي عامل مقياس وحداتها أقل من هذه القيمة تُعامل كخرائط استراتيجية (مقذوفات أبطأ ومسافات أطول)."
+  },
+
+  "defaultsByMode": {
+    "comment": "القيم الافتراضية لكل وضع هجوم عندما لا يحدد السيناريو radius/color.",
+    "missile":     { "radius": 82,  "color": "#ef4444" },
+    "airstrike":   { "radius": 68,  "color": "#38bdf8" },
+    "artillery":   { "radius": 58,  "color": "#fb923c" },
+    "torpedo":     { "radius": 52,  "color": "#22d3ee" },
+    "interceptor": { "radius": 42,  "color": "#38bdf8" },
+    "shell":       { "radius": 36,  "color": "#f97316" },
+    "scan":        { "radius": 110, "color": "#38bdf8" },
+    "bullet":      { "radius": 18,  "color": "#facc15" }
+  },
+
+  "projectileAltitude": {
+    "comment": "ارتفاع القوس الباليستي/التحليق للمقذوف (معادلة لكل وضع).",
+    "missile":              { "formula": "sin", "amplitude": 1.65 },
+    "bomb_carrier":         { "formula": "sin", "amplitude": 1.25 },
+    "artillery":            { "formula": "sin", "amplitude": 0.95 },
+    "interceptor":          { "formula": "sin", "amplitude": 0.55 },
+    "shell":                { "formula": "linear_decay", "base": 0.08, "decay": 0.3 },
+    "bullet":               { "formula": "flat", "value": 0.04 },
+    "torpedo":              { "formula": "flat", "value": 0.0 },
+    "bomb_default_descent": { "formula": "descent", "start": 0.9 }
+  },
+
+  "projectileDuration": {
+    "comment": "مدة طيران المقذوف بالثواني. تُحسب من المسافة مع clamp بين min/max، وتختلف بين الخريطة العادية والاستراتيجية.",
+    "carrier_airstrike": { "normal": { "min": 1.5,  "max": 3.8, "distDivisor": 145 }, "strategic": { "min": 2.0,  "max": 4.6, "distDivisor": 105 } },
+    "bullet":            { "normal": { "min": 0.26, "max": 0.78, "distDivisor": 430 }, "strategic": { "min": 0.38, "max": 1.1, "distDivisor": 260 } },
+    "shell":             { "normal": { "min": 0.45, "max": 1.45, "distDivisor": 295 }, "strategic": { "min": 0.7,  "max": 1.95, "distDivisor": 185 } },
+    "artillery":         { "normal": { "min": 1.25, "max": 3.6, "distDivisor": 150 }, "strategic": { "min": 1.75, "max": 4.4, "distDivisor": 105 } },
+    "torpedo":           { "normal": { "min": 1.2,  "max": 4.2, "distDivisor": 115 }, "strategic": { "min": 1.65, "max": 5.0, "distDivisor": 82  } },
+    "interceptor":       { "normal": { "min": 0.68, "max": 2.2, "distDivisor": 245 }, "strategic": { "min": 0.95, "max": 2.8, "distDivisor": 165 } },
+    "missile":           { "normal": { "min": 1.5,  "max": 4.2, "distDivisor": 180 }, "strategic": { "min": 2.1,  "max": 5.2, "distDivisor": 112 } },
+    "bomb_default":      { "normal": { "min": 0.95, "max": 2.3, "distDivisor": 165 }, "strategic": { "min": 1.3,  "max": 2.8, "distDivisor": 120 } }
+  },
+
+  "bullet": {
+    "fireAnimDurationSec": 0.55,
+    "muzzleDistanceRadiusFactor": 0.85,
+    "muzzleDistanceMax": 28,
+    "muzzleFlashColor": "0xfef08a",
+    "defaultBurstCount": 5,
+    "defaultDelayStepSec": 0.082,
+    "defaultJitter": 6,
+    "cramBurstCount": 8,
+    "cramDelayStepSec": 0.052,
+    "cramJitter": 8,
+    "cramActorId": "cram_phalanx",
+    "projectileAltitude": 0.04,
+    "comment": "إعدادات الرشقات النارية (مشاة/تقني/C-RAM)."
+  },
+
+  "shell": {
+    "muzzleDistanceRadiusFactor": 1.05,
+    "muzzleDistanceMax": 34,
+    "muzzleFlashColor": "0xf97316",
+    "projectileAltitude": 0.08
+  },
+
+  "artillery": {
+    "muzzleDistanceRadiusFactor": 1.05,
+    "muzzleDistanceMax": 34,
+    "muzzleFlashColor": "0xfb923c",
+    "projectileAltitude": 0.1
+  },
+
+  "torpedo": {
+    "projectileAltitude": 0.0
+  },
+
+  "interceptor": {
+    "projectileAltitude": 0.1,
+    "muzzleFlashColor": "0x38bdf8"
+  },
+
+  "missile": {
+    "projectileAltitude": 0.1,
+    "muzzleFlashColor": "0xf97316"
+  },
+
+  "carrierAirstrike": {
+    "bowDistanceRadiusFactor": 0.72,
+    "bowDistanceMax": 44,
+    "muzzleFlashColor": "0xe0f2fe",
+    "projectileAltitude": 0.18,
+    "defaultExplosionProfileId": "carrier_water_detonation"
+  },
+
+  "explosions": {
+    "comment": "إعدادات عامة لتأثير الانفجار (ليست بروفايل السلاح نفسه).",
+    "craterLifeShellSec": 5.0,
+    "craterLifeDefaultSec": 7.5,
+    "craterRadiusMin": 6,
+    "craterRadiusMax": 28,
+    "craterRadiusFactorShell": 0.25,
+    "craterRadiusFactorDefault": 0.34,
+    "pulseRadiusMultiplier": 1.25,
+    "maxCraters": 60,
+    "progressRate": {
+      "bullet": 2.1,
+      "shell": 1.2,
+      "missile": 0.78,
+      "default": 0.92
+    }
+  },
+
+  "muzzleFlash": {
+    "progressRateBullet": 5.5,
+    "progressRateDefault": 4.0
+  },
+
+  "pulse": {
+    "progressRate": 0.9
+  },
+
+  "scan": {
+    "targetPulseRadiusFactor": 0.65,
+    "minDistanceForTargetPulse": 12
+  }
+}

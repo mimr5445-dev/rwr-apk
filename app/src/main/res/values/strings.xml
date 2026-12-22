@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Scenario Studio</string>
+    <string name="title_screen_heading">غرفة العمليات الاستراتيجية</string>
+    <string name="title_screen_subtitle">محاكي تكتيكي فائق الدقة بحلقة حتمية من 14 خطوة، ملاحة ثنائية الاتجاه، وعرض سلس عالي التردد.</string>
+    <string name="btn_start_simulation">بدء المحاكاة</string>
+    <string name="btn_3d_preview">معرض النماذج</string>
+    <string name="btn_tech_lab">مختبر التقنيات</string>
+    <string name="btn_resume">متابعة المحاكاة</string>
+    <string name="btn_restart">إعادة فورية</string>
+    <string name="btn_finish_run">ملخص الجولة</string>
+    <string name="btn_return_title">القائمة الرئيسية</string>
+    <string name="btn_new_round">جولة جديدة</string>
+    <string name="label_units">الوحدات</string>
+    <string name="label_tools">الأدوات</string>
+    <string name="label_maps">الخرائط</string>
+    <string name="label_cinematic">سينمائية</string>
+    <string name="label_angle">الزاوية</string>
+    <string name="label_pause">إيقاف مؤقت</string>
+    <string name="label_close">إغلاق</string>
+    <string name="label_identity">الهوية</string>
+    <string name="label_spec_guide">مرجع لغة السيناريو</string>
+    <string name="label_paused_title">المحاكاة متوقفة مؤقتاً</string>
+    <string name="label_summary_title">ملخص الجولة التكتيكية</string>
+    <string name="label_gameover_title">انتهت المواجهة</string>
+    <string name="label_select_move">تحديد وتحريك</string>
+    <string name="label_clear_board">تفريغ اللوح</string>
+    <string name="label_play">تشغيل</string>
+    <string name="label_stop">إيقاف</string>
+    <string name="label_live_record">التسجيل الحي</string>
+    <string name="label_start_record">بدء تسجيل سيناريو جديد</string>
+    <string name="label_stop_record">إنهاء وحفظ التسجيل</string>
+    <string name="label_yaml_editor">محرر السيناريو (YAML)</string>
+    <string name="label_run_code">تشغيل الكود</string>
+    <string name="label_save">حفظ</string>
+</resources>

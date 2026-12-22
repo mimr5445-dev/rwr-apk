@@ -1,0 +1,26 @@
+{
+  "meta": {
+    "description": "كتالوج أحداث الصوت (الأسماء والأوصاف والفئات). ربط الحدث بملف الصوت الفعلي يكون في content/sounds/manifest.json.",
+    "version": 1
+  },
+  "defaultSoundConfig": {
+    "masterVolume": 1.0,
+    "eventBindings": {},
+    "actorBindings": {}
+  },
+  "events": [
+    { "id": "explosion",      "labelAr": "انفجار وتدمير",        "category": "weapon" },
+    { "id": "missile_launch", "labelAr": "إطلاق صاروخ",          "category": "weapon" },
+    { "id": "jet_takeoff",    "labelAr": "إقلاع / تحليق طائرة",  "category": "unit" },
+    { "id": "cannon_fire",    "labelAr": "دوي مدفع دبابة",        "category": "weapon" },
+    { "id": "gunfire_burst",  "labelAr": "رشقة رصاص سريعة",       "category": "weapon" },
+    { "id": "artillery_fire", "labelAr": "قصف مدفعي بعيد",        "category": "weapon" },
+    { "id": "torpedo_launch", "labelAr": "إطلاق طوربيد بحري",     "category": "weapon" },
+    { "id": "ship_horn",      "labelAr": "بوق سفينة / حاملة",     "category": "unit" },
+    { "id": "radar_ping",     "labelAr": "نبضة رادار ومسح",       "category": "system" },
+    { "id": "spawn_pop",      "labelAr": "إنزال وحدة جديدة",      "category": "unit" },
+    { "id": "move_order",     "labelAr": "أمر تحرك بري",          "category": "unit" },
+    { "id": "build_complete", "labelAr": "اكتمال بناء منشأة",     "category": "unit" },
+    { "id": "alert_ping",     "labelAr": "تنبيه تكتيكي",          "category": "system" }
+  ]
+}
