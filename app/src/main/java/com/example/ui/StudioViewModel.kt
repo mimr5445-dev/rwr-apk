@@ -443,8 +443,8 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         sb.appendLine("timeline:")
         var at = 0f
         if (shots.isEmpty()) {
-            sb.appendLine("  - at: "0s"")
-            sb.appendLine("    caption: { text: "أضف لقطات من مختبر الأصول الحقيقية" }")
+            sb.appendLine("  - at: \"0s\"")
+            sb.appendLine("    caption: { text: \"أضف لقطات من مختبر الأصول الحقيقية\" }")
         }
         shots.forEachIndexed { index, shot ->
             val atStr = String.format(Locale.US, "%.1fs", at)
