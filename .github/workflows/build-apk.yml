@@ -196,11 +196,11 @@ jobs:
             echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
             echo "Attempt: $GITHUB_RUN_ATTEMPT  Commit: $GITHUB_SHA"
             echo ""
-            echo "--- build.log (tail) ---"
-            tail -n 250 build.log 2>/dev/null || echo "(no build.log)"
+            echo "--- Kotlin/Gradle errors (e: lines) ---"
+            grep -E "^e: |^error:|FAILURE:|What went wrong|Could not|Execution failed" build.log 2>/dev/null | head -n 120 || echo "(none matched)"
             echo ""
-            echo "--- sdkmanager.log (tail) ---"
-            tail -n 80 sdkmanager.log 2>/dev/null || echo "(no sdkmanager.log)"
+            echo "--- build.log (tail) ---"
+            tail -n 120 build.log 2>/dev/null || echo "(no build.log)"
           } > diag.txt
           {
             echo "### ❌ Build failed — diagnostics"
@@ -209,8 +209,8 @@ jobs:
             echo ""
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          BODY="$(head -c 18000 diag.txt)"
-          gh api --method POST "repos/$GITHUB_REPOSITORY/comments" \
-            -f commit_id="$GITHUB_SHA" \
-            -f body="$BODY" || echo "could not post commit comment (diagnostics are in the job summary)"
+          BODY="$(head -c 50000 diag.txt)"
+          printf '%s' "$BODY" > comment-body.txt
+          gh api --method POST "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/comments" \
+            --input <(jq -n --arg body "$BODY" '{body: $body}') || echo "could not post commit comment (diagnostics are in the job summary)"
           echo "Diagnostics posted."
