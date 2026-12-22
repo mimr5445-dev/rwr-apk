@@ -84,17 +84,19 @@ jobs:
       - name: Build debug APK
         shell: bash
         run: |
+          set +e
           set -uo pipefail
           chmod +x gradlew
           ./gradlew :app:assembleDebug --stacktrace --no-daemon 2>&1 | tee build.log
           STATUS=${PIPESTATUS[0]}
           if [ "$STATUS" -ne 0 ]; then
-            echo "--- Kotlin/Gradle errors surfaced as annotations ---"
-            grep -E "^e: |^error:|FAILURE: Build failed|What went wrong" build.log | head -n 80 | while IFS= read -r line; do
+            echo "--- build errors surfaced as annotations ---"
+            grep -E "e: file|error:|FAILED|FAILURE:|What went wrong|AAPT:" build.log | tail -n 60 | while IFS= read -r line; do
+              line=${line//%/\%25}
               echo "::error::$line"
             done
           fi
-          tail -n 30 build.log
+          tail -n 40 build.log
           exit "$STATUS"
 
       - name: Prepare APK asset
