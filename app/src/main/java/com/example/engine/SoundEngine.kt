@@ -193,7 +193,7 @@ class SoundEngine(context: Context) {
             }
             mp.prepare()
             try {
-                mp.playbackParams = PlaybackParams(rate.coerceIn(0.25f, 3f), 1f)
+                mp.playbackParams = PlaybackParams().setSpeed(rate.coerceIn(0.25f, 3f))
             } catch (_: Exception) { }
             mp.start()
             true
@@ -234,7 +234,7 @@ class SoundEngine(context: Context) {
         val mp = loopPlayer ?: return
         try {
             val r = rate.coerceIn(0.3f, 2.5f)
-            mp.playbackParams = PlaybackParams(r, r)
+            mp.playbackParams = PlaybackParams().setSpeed(r).setPitch(r)
         } catch (_: Exception) { }
     }
 

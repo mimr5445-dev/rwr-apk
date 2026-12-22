@@ -182,7 +182,8 @@ fun DrawScope.drawSkeletonOverlay(
             color = android.graphics.Color.rgb(165, 243, 252)
             typeface = android.graphics.Typeface.MONOSPACE
         }
-        drawContext.canvas.nativeCanvas.apply {
+        val nativeCanvas = (drawContext.canvas as? androidx.compose.ui.graphics.AndroidCanvas)?.nativeCanvas
+        nativeCanvas?.apply {
             for ((j, proj) in projected) {
                 val label = model.nodeName(j)
                 drawText(label, proj.first.x + 7f, proj.first.y - 7f, paint)
