@@ -37,25 +37,40 @@ jobs:
           java-version: "17"
           cache: gradle
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
+      # NOTE: do NOT use android-actions/setup-android@v3 — it runs
+      # `sdkmanager tools`, and Google removed the legacy tools package,
+      # so that action fails on current (Node 24 / cmdline-tools 16) runners.
+      # The ubuntu-latest image already ships the Android SDK, so drive
+      # its sdkmanager directly instead.
       - name: Install Android platform & build-tools (SDK 36)
         shell: bash
         run: |
-          set -e
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager \
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          SDKMANAGER="$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "${SDKMANAGER}" ] || [ ! -x "${SDKMANAGER}" ]; then
+            echo "preinstalled sdkmanager not found under $SDK/cmdline-tools:"
+            ls -laR "$SDK/cmdline-tools" || true
+            exit 1
+          fi
+          echo "Using sdkmanager: $SDKMANAGER"
+          "$SDKMANAGER" --version || true
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" --install \
             "platform-tools" \
             "platforms;android-36" \
-            "build-tools;36.0.0" \
-            "build-tools;35.0.0"
-          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-$ANDROID_HOME}" >> "$GITHUB_ENV"
+            "build-tools;36.0.0" 2>&1 | tee sdkmanager.log
+          # Older build-tools as a fallback for AGP defaults (non-fatal if unavailable)
+          "$SDKMANAGER" --install "build-tools;35.0.0" >> sdkmanager.log 2>&1 || echo "build-tools;35.0.0 not installed (non-fatal, continuing)"
+          echo "--- installed SDK packages ---"
+          "$SDKMANAGER" --list_installed || true
 
       - name: Generate debug.keystore (referenced by app/build.gradle.kts)
         shell: bash
         run: |
-          set -e
+          set -euo pipefail
           if [ ! -f debug.keystore ]; then
             keytool -genkeypair -v \
               -keystore debug.keystore \
@@ -69,15 +84,16 @@ jobs:
       - name: Build debug APK
         shell: bash
         run: |
-          set -e
+          set -euo pipefail
           chmod +x gradlew
-          ./gradlew :app:assembleDebug --stacktrace --no-daemon
+          ./gradlew :app:assembleDebug --stacktrace --no-daemon 2>&1 | tee build.log
+          tail -n 20 build.log
 
       - name: Prepare APK asset
         id: apk
         shell: bash
         run: |
-          set -e
+          set -euo pipefail
           SRC="app/build/outputs/apk/debug/app-debug.apk"
           test -f "$SRC"
           mkdir -p dist-apk
@@ -87,6 +103,12 @@ jobs:
           SHA256=$(sha256sum dist-apk/scenario-studio-v1.0.0.apk | awk '{print $1}')
           echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
           echo "SHA256: $SHA256"
+          {
+            echo "### Scenario Studio APK"
+            echo "- File: \`scenario-studio-v1.0.0.apk\`"
+            echo "- SHA-256: \`$SHA256\`"
+            echo "- Size: $(du -h dist-apk/scenario-studio-v1.0.0.apk | cut -f1)"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -108,31 +130,77 @@ jobs:
           echo "Release tag: $TAG"
 
       - name: Publish GitHub Release with APK
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.tag.outputs.tag }}
-          name: "Scenario Studio v1.0.0 (${{ steps.tag.outputs.tag }})"
-          body: |
-            ## Scenario Studio — APK
-
-            ملف APK جاهز للتثبيت مباشرة على أندرويد (Debug-signed، نسخة 1.0.0).
-
-            ### التثبيت
-            1. حمّل ملف `scenario-studio-v1.0.0.apk` أدناه.
-            2. افتحه على هاتفك واسمح بـ «تثبيت من مصادر غير معروفة» عند الحاجة.
-            3. ثبّت التطبيق وافتحه — يعمل بوضع أفقي (Landscape).
-
-            ### التحقق
-            - SHA-256: `${{ steps.apk.outputs.sha256 }}`
-            - Package: `com.aistudio.scenariostudio.rwxkmt`
-            - Built by GitHub Actions run #${{ github.run_number }} (attempt ${{ github.run_attempt }}) من commit `${{ github.sha }}`
-
-            > هذه نسخة Debug موقّعة بمفتاح debug لأغراض التثبيت والتجربة المباشرة.
-          files: |
-            dist-apk/scenario-studio-v1.0.0.apk
-            dist-apk/scenario-studio.apk
-          draft: false
-          prerelease: false
-          generate_release_notes: true
+        shell: bash
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          SHA256: ${{ steps.apk.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          cat > release-notes.md <<EOF
+          ## Scenario Studio — APK
+
+          ملف APK جاهز للتثبيت مباشرة على أندرويد (Debug-signed، نسخة 1.0.0).
+
+          ### التثبيت
+          1. حمّل ملف \`scenario-studio-v1.0.0.apk\` أدناه.
+          2. افتحه على هاتفك واسمح بـ «تثبيت من مصادر غير معروفة» عند الحاجة.
+          3. ثبّت التطبيق وافتحه — يعمل بوضع أفقي (Landscape).
+
+          ### التحقق
+          - SHA-256: \`$SHA256\`
+          - Package: \`com.aistudio.scenariostudio.rwxkmt\`
+          - Built by GitHub Actions run #${{ github.run_number }} (attempt ${{ github.run_attempt }}) من commit \`$GITHUB_SHA\`
+
+          > هذه نسخة Debug موقّعة بمفتاح debug لأغراض التثبيت والتجربة المباشرة.
+          EOF
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Release $TAG already exists — uploading assets with --clobber"
+            gh release upload "$TAG" \
+              dist-apk/scenario-studio-v1.0.0.apk \
+              dist-apk/scenario-studio.apk --clobber
+          else
+            gh release create "$TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Scenario Studio v1.0.0 ($TAG)" \
+              --target "$GITHUB_SHA" \
+              --notes-file release-notes.md \
+              dist-apk/scenario-studio-v1.0.0.apk \
+              dist-apk/scenario-studio.apk
+          fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,tagName,assets \
+            --jq '"Release: \(.url)", (.assets[] | "Asset: \(.name) (\(.size) bytes)")'
+
+      # On failure, surface the tail of build/sdkmanager logs in the job
+      # summary and as a commit comment (readable via the GitHub API),
+      # so failures can be diagnosed without downloading raw logs.
+      - name: Report diagnostics on failure
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          {
+            echo "Build APK run failed."
+            echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "Attempt: $GITHUB_RUN_ATTEMPT  Commit: $GITHUB_SHA"
+            echo ""
+            echo "--- build.log (tail) ---"
+            tail -n 250 build.log 2>/dev/null || echo "(no build.log)"
+            echo ""
+            echo "--- sdkmanager.log (tail) ---"
+            tail -n 80 sdkmanager.log 2>/dev/null || echo "(no sdkmanager.log)"
+          } > diag.txt
+          {
+            echo "### ❌ Build failed — diagnostics"
+            echo '```'
+            head -c 18000 diag.txt
+            echo ""
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          BODY="$(head -c 18000 diag.txt)"
+          gh api --method POST "repos/$GITHUB_REPOSITORY/comments" \
+            -f commit_id="$GITHUB_SHA" \
+            -f body="$BODY" || echo "could not post commit comment (diagnostics are in the job summary)"
+          echo "Diagnostics posted."
