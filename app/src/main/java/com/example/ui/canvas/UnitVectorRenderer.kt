@@ -320,9 +320,36 @@ fun DrawScope.drawMilitaryUnit(
             drawCab(half, sizePx, desert, Color(0xFF0F172A), fc, exp)
         }
 
+        // Real imported/bundled 3D rigged assets (see Asset Lab for the full
+        // skinned 3D view; on the tactical map they use animated top-down glyphs,
+        // consistent with every other unit in the studio).
+        "asset_soldier", "asset_cesium_man", "asset_rigged_figure" -> {
+            drawImportedPersonGlyph(half, sizePx, fc, style)
+        }
+
+        "asset_fox" -> {
+            drawImportedFoxGlyph(half, sizePx, fc, style)
+        }
+
+        "asset_milk_truck" -> {
+            drawImportedVehicleGlyph(half, sizePx, desert, desertDark, outline, fc, style)
+        }
+
         else -> {
-            drawCircle(fc, radius = half * 0.5f, center = Offset.Zero)
-            drawCircle(Color.White, radius = half * 0.22f, center = Offset(half * 0.18f, 0f))
+            when {
+                actorId.startsWith("imported_person") -> drawImportedPersonGlyph(half, sizePx, fc, style)
+                actorId.startsWith("imported_ship") -> {
+                    drawOval(blendColor(slateHull, Color.Black, 0.25f), topLeft = Offset(-half * 0.95f, -half * 0.30f), size = Size(half * 1.9f, half * 0.6f))
+                    drawOval(fc, topLeft = Offset(-half * 0.95f, -half * 0.30f), size = Size(half * 1.9f, half * 0.6f), style = Stroke(sizePx * 0.03f))
+                    drawRect(fc, topLeft = Offset(-half * 0.1f, -half * 0.16f), size = Size(half * 0.3f, half * 0.32f))
+                }
+                actorId.startsWith("imported_air") -> drawMiniJet(Offset.Zero, half * 1.5f, slateHull, fc)
+                actorId.startsWith("imported_vehicle") -> drawImportedVehicleGlyph(half, sizePx, desert, desertDark, outline, fc, style)
+                else -> {
+                    drawCircle(fc, radius = half * 0.5f, center = Offset.Zero)
+                    drawCircle(Color.White, radius = half * 0.22f, center = Offset(half * 0.18f, 0f))
+                }
+            }
         }
     }
 }
@@ -384,6 +411,73 @@ private fun DrawScope.drawCab(
         drawRect(glassColor, Offset(half * 0.50f, -half * 0.22f), Size(half * 0.10f, half * 0.44f))
         drawRect(factionColor, Offset(half * 0.30f, -half * 0.30f), Size(half * 0.07f, half * 0.60f))
     }
+}
+
+/** Top-down marching person glyph for imported rigged characters (limbs swing with animPhase). */
+private fun DrawScope.drawImportedPersonGlyph(half: Float, sizePx: Float, fc: Color, style: UnitRenderStyle) {
+    val swing = sin(style.animPhase * 9f) * half * 0.10f
+    val bob = sin(style.animPhase * 18f) * half * 0.02f
+    // legs (march swing, opposite phases)
+    drawOval(Color(0xFF334155), topLeft = Offset(-half * 0.34f + swing, -half * 0.30f), size = Size(half * 0.34f, half * 0.20f))
+    drawOval(Color(0xFF334155), topLeft = Offset(-half * 0.34f - swing, half * 0.10f), size = Size(half * 0.34f, half * 0.20f))
+    // torso / shoulders
+    drawOval(
+        color = style.bodyTint ?: Color(0xFF5B6B4F),
+        topLeft = Offset(-half * 0.20f, -half * 0.48f + bob),
+        size = Size(half * 0.52f, half * 0.96f)
+    )
+    drawRoundRect(
+        color = fc.copy(alpha = 0.9f),
+        topLeft = Offset(-half * 0.08f, -half * 0.30f + bob),
+        size = Size(half * 0.30f, half * 0.60f),
+        cornerRadius = CornerRadius(sizePx * 0.04f)
+    )
+    // head (helmet)
+    drawCircle(Color(0xFF3F4A3A), radius = half * 0.23f, center = Offset(half * 0.10f, bob))
+    drawCircle(fc.copy(alpha = 0.7f), radius = half * 0.23f, center = Offset(half * 0.10f, bob), style = Stroke(sizePx * 0.025f))
+    // rifle forward with recoil
+    val rec = style.recoil * half * 0.14f
+    drawLine(Color(0xFF0F172A), Offset(-rec, half * 0.20f), Offset(half * 0.88f - rec, half * 0.14f), strokeWidth = sizePx * 0.055f, cap = StrokeCap.Round)
+}
+
+/** Top-down fox glyph for the bundled rigged fox asset. */
+private fun DrawScope.drawImportedFoxGlyph(half: Float, sizePx: Float, fc: Color, style: UnitRenderStyle) {
+    val run = sin(style.animPhase * 12f) * half * 0.08f
+    val body = Path().apply {
+        moveTo(half * 0.70f, 0f)
+        lineTo(half * 0.25f, -half * 0.34f)
+        lineTo(-half * 0.45f, -half * 0.30f)
+        lineTo(-half * 0.70f, -half * 0.10f)
+        lineTo(-half * 0.70f, half * 0.10f)
+        lineTo(-half * 0.45f, half * 0.30f)
+        lineTo(half * 0.25f, half * 0.34f)
+        close()
+    }
+    drawPath(body, Color(0xFFEA580C))
+    drawPath(body, fc.copy(alpha = 0.8f), style = Stroke(sizePx * 0.03f))
+    // tail
+    drawLine(Color(0xFFFDBA74), Offset(-half * 0.65f, 0f), Offset(-half * 1.0f, run * 0.6f), strokeWidth = sizePx * 0.10f, cap = StrokeCap.Round)
+    // ears
+    drawCircle(Color(0xFF7C2D12), radius = half * 0.10f, center = Offset(half * 0.48f + run * 0.3f, -half * 0.18f))
+    drawCircle(Color(0xFF7C2D12), radius = half * 0.10f, center = Offset(half * 0.48f + run * 0.3f, half * 0.18f))
+}
+
+/** Top-down vehicle glyph with rolling wheels + scanning turret for imported vehicles. */
+private fun DrawScope.drawImportedVehicleGlyph(
+    half: Float, sizePx: Float, body: Color, dark: Color, outline: Color, fc: Color, style: UnitRenderStyle
+) {
+    drawVehicleChassis(half, sizePx, body, dark, outline, wheelPairs = 3, exp = style.exploded)
+    // turret with slight scan oscillation + recoil
+    val scan = sin(style.animPhase * 1.7f) * half * 0.16f
+    val rec = style.recoil * half * 0.16f
+    translate(-half * 0.05f - rec, scan * 0.4f) {
+        drawCircle(dark, radius = half * 0.30f, center = Offset.Zero)
+        drawCircle(fc, radius = half * 0.30f, center = Offset.Zero, style = Stroke(sizePx * 0.032f))
+        rotate(degrees = scan / half * 28f, pivot = Offset.Zero) {
+            drawLine(Color(0xFF0F172A), Offset(half * 0.18f, 0f), Offset(half * 0.92f, 0f), strokeWidth = sizePx * 0.07f, cap = StrokeCap.Round)
+        }
+    }
+    drawCab(half, sizePx, body, Color(0xFF0F172A), fc, style.exploded)
 }
 
 private fun DrawScope.drawMiniJet(center: Offset, size: Float, color: Color, accent: Color) {

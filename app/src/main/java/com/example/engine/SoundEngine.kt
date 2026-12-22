@@ -2,9 +2,45 @@ package com.example.engine
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.media.PlaybackParams
 import android.media.SoundPool
 import com.example.core.SoundId
+import java.io.File
 import kotlin.random.Random
+
+/** Director sound events that can be assigned per vehicle/character in the Asset Lab. */
+object VehicleSoundEvents {
+    const val MOVE_LOOP = "MOVE_LOOP"
+    const val FIRE = "FIRE"
+    const val LAUNCH = "LAUNCH"
+    const val IMPACT = "IMPACT"
+
+    val all = listOf(MOVE_LOOP, FIRE, LAUNCH, IMPACT)
+
+    fun labelAr(event: String): String = when (event) {
+        MOVE_LOOP -> "الحركة / المحرك"
+        FIRE -> "الإطلاق الناري"
+        LAUNCH -> "إطلاق الصاروخ"
+        IMPACT -> "لحظة الارتطام"
+        else -> event
+    }
+
+    fun eventForSound(soundId: SoundId): String? = when (soundId) {
+        SoundId.CANNON_FIRE, SoundId.GUNFIRE_BURST, SoundId.ARTILLERY_FIRE -> FIRE
+        SoundId.MISSILE_LAUNCH, SoundId.JET_TAKEOFF, SoundId.TORPEDO_LAUNCH -> LAUNCH
+        SoundId.EXPLOSION -> IMPACT
+        SoundId.MOVE_ORDER -> MOVE_LOOP
+        else -> null
+    }
+
+    fun defaultBuiltin(event: String): SoundId = when (event) {
+        FIRE -> SoundId.CANNON_FIRE
+        LAUNCH -> SoundId.MISSILE_LAUNCH
+        IMPACT -> SoundId.EXPLOSION
+        else -> SoundId.MOVE_ORDER
+    }
+}
 
 class SoundEngine(context: Context) {
     private val soundPool: SoundPool = SoundPool.Builder()
@@ -36,6 +72,33 @@ class SoundEngine(context: Context) {
 
     @Volatile
     var muted: Boolean = false
+
+    /**
+     * Per-actor custom sound assignments from the Asset Lab:
+     * key "actorId|EVENT" -> "builtin:<SoundIdName>" or "file:<fileName>".
+     * Loaded by the ViewModel from AssetLibraryRepository.
+     */
+    @Volatile
+    var customAssignments: Map<String, String> = emptyMap()
+
+    /** Directory holding user-imported sound files (filesDir/imported_sounds). */
+    @Volatile
+    var importedSoundsDirPath: String? = null
+
+    private var loopPlayer: MediaPlayer? = null
+
+    private fun assignmentFor(actorId: String?, event: String?): String? {
+        if (actorId.isNullOrBlank() || event.isNullOrBlank()) return null
+        return customAssignments["$actorId|$event"]
+    }
+
+    private fun fileForAssignment(value: String): File? {
+        if (!value.startsWith("file:")) return null
+        val name = value.removePrefix("file:")
+        val dir = importedSoundsDirPath ?: return null
+        val f = File(dir, name)
+        return if (f.exists()) f else null
+    }
 
     init {
         val assetMap: Map<SoundId, List<String>> = mapOf(
@@ -72,6 +135,121 @@ class SoundEngine(context: Context) {
 
     fun play(soundId: SoundId, actorId: String? = null) {
         if (muted) return
+        // Director-assigned custom sound for this actor/event wins over the builtin clip.
+        val event = VehicleSoundEvents.eventForSound(soundId)
+        val assigned = assignmentFor(actorId, event)
+        if (assigned != null) {
+            if (assigned.startsWith("file:")) {
+                val f = fileForAssignment(assigned)
+                if (f != null && playCustomFile(f, rate = 1f)) return
+            } else if (assigned.startsWith("builtin:")) {
+                val target = SoundId.entries.firstOrNull { it.name == assigned.removePrefix("builtin:") }
+                if (target != null && target != soundId) {
+                    playBuiltin(target, actorId)
+                    return
+                }
+            }
+        }
+        playBuiltin(soundId, actorId)
+    }
+
+    /** Play one of the four assignable vehicle events (used by the Asset Lab). */
+    fun playEvent(event: String, actorId: String? = null, rate: Float = 1f) {
+        if (muted) return
+        val assigned = assignmentFor(actorId, event)
+        if (assigned != null) {
+            if (assigned.startsWith("file:")) {
+                val f = fileForAssignment(assigned)
+                if (f != null && playCustomFile(f, rate = rate)) return
+            } else if (assigned.startsWith("builtin:")) {
+                val target = SoundId.entries.firstOrNull { it.name == assigned.removePrefix("builtin:") }
+                if (target != null) {
+                    playBuiltin(target, actorId)
+                    return
+                }
+            }
+        }
+        playBuiltin(VehicleSoundEvents.defaultBuiltin(event), actorId)
+    }
+
+    /** Play an arbitrary imported audio file (.ogg/.wav/.mp3) once. Returns false on failure. */
+    fun playCustomFile(file: File, rate: Float = 1f): Boolean {
+        if (muted || !file.exists()) return false
+        return try {
+            val mp = MediaPlayer()
+            mp.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_GAME)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            )
+            mp.setDataSource(file.path)
+            mp.setOnCompletionListener {
+                try { it.release() } catch (_: Exception) { }
+            }
+            mp.setOnErrorListener { p, _, _ ->
+                try { p.release() } catch (_: Exception) { }
+                true
+            }
+            mp.prepare()
+            try {
+                mp.playbackParams = PlaybackParams(rate.coerceIn(0.25f, 3f), 1f)
+            } catch (_: Exception) { }
+            mp.start()
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** Start (or restart) a looping engine/move sound; pitch follows [rate]. */
+    fun startEngineLoop(file: File, rate: Float = 1f): Boolean {
+        if (muted || !file.exists()) return false
+        stopEngineLoop()
+        return try {
+            val mp = MediaPlayer()
+            mp.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_GAME)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            )
+            mp.setDataSource(file.path)
+            mp.isLooping = true
+            mp.prepare()
+            try {
+                mp.playbackParams = PlaybackParams(rate.coerceIn(0.3f, 2.5f), rate.coerceIn(0.3f, 2.5f))
+            } catch (_: Exception) { }
+            mp.start()
+            loopPlayer = mp
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** Change loop pitch/speed while playing (vehicle speed coupling). */
+    fun setEngineLoopRate(rate: Float) {
+        val mp = loopPlayer ?: return
+        try {
+            val r = rate.coerceIn(0.3f, 2.5f)
+            mp.playbackParams = PlaybackParams(r, r)
+        } catch (_: Exception) { }
+    }
+
+    fun stopEngineLoop() {
+        val mp = loopPlayer ?: return
+        loopPlayer = null
+        try {
+            if (mp.isPlaying) mp.stop()
+        } catch (_: Exception) { }
+        try { mp.release() } catch (_: Exception) { }
+    }
+
+    fun isLoopPlaying(): Boolean = try { loopPlayer?.isPlaying == true } catch (_: Exception) { false }
+
+    private fun playBuiltin(soundId: SoundId, actorId: String? = null) {
+        if (muted) return
         val ids = clipsBySound[soundId] ?: return
         if (ids.isEmpty()) return
         val chosen = ids[Random.nextInt(ids.size)]
@@ -90,6 +268,7 @@ class SoundEngine(context: Context) {
     }
 
     fun release() {
+        stopEngineLoop()
         try {
             soundPool.release()
         } catch (_: Exception) {

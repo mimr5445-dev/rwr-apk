@@ -1,0 +1,26 @@
+Scenario Studio — bundled real glTF assets (credits & licenses)
+
+soldier.glb  — Three.js examples Soldier (MIT License, (c) three.js authors)
+  Source: https://github.com/mrdoob/three.js/blob/dev/examples/models/gltf/Soldier.glb
+  Rigged humanoid (Mixamo-style joint names in file): Idle / Walk / Run / TPose.
+
+cesium_man.glb — Cesium Man (c) 2017 Cesium, CC BY 4.0
+  Source: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CesiumMan
+  Note: Cesium trademark/logo element is excluded from the CC BY license.
+
+fox.glb — Fox: model CC0 (c) PixelMannen; rigging & animation CC BY 4.0 (c) tomkranis;
+  glTF conversion (c) Asobo Studio / @scurest
+  Source: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox
+  Animations: Survey / Walk / Run.
+
+rigged_figure.glb — Rigged Figure (c) 2017 Cesium, CC BY 4.0
+  Source: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/RiggedFigure
+
+milk_truck.glb — Cesium Milk Truck (c) 2017 Cesium, CC BY 4.0
+  Source: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CesiumMilkTruck
+
+world borders (assets/geo/world_borders.json) — Natural Earth (public domain),
+  via spatibase/countries-geojson "countries-light", simplified (tools/build_world_borders.py).
+  Not for navigation or legal boundary use.
+
+Full research notes, import instructions and more free sources: ASSETS.md at repo root.

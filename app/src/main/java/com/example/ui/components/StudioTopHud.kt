@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Place
@@ -89,6 +90,7 @@ fun StudioTopHud(
     onBearingTiltChange: (Float, Float) -> Unit,
     onOpenShowcase: () -> Unit,
     onOpenTechLab: () -> Unit,
+    onOpenAssetLab: () -> Unit,
     onPauseGame: () -> Unit,
     onZoomIn: () -> Unit,
     onZoomOut: () -> Unit,
@@ -244,6 +246,11 @@ fun StudioTopHud(
                     // Tech Lab Modal
                     IconButton(onClick = onOpenTechLab, modifier = Modifier.testTag("open_tech_lab_button")) {
                         Icon(Icons.Default.Science, contentDescription = "مختبر التقنية", tint = MintAccent)
+                    }
+
+                    // Asset Lab (real rigged 3D assets, bones, physics, sounds, globe borders)
+                    IconButton(onClick = onOpenAssetLab, modifier = Modifier.testTag("open_asset_lab_button")) {
+                        Icon(Icons.Default.FolderOpen, contentDescription = "مختبر الأصول الحقيقية", tint = AmberAccent)
                     }
 
                     // Anchors toggle

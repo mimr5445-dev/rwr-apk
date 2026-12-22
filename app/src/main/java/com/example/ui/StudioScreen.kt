@@ -24,6 +24,7 @@ import com.example.ui.components.StudioTopHud
 import com.example.ui.components.ToolsDock
 import com.example.ui.components.UnitActionBar
 import com.example.ui.components.UnitsDock
+import com.example.ui.modals.AssetLabModal
 import com.example.ui.modals.SpecModal
 import com.example.ui.modals.TechLabModal
 import com.example.ui.modals.UnitIdentityModal
@@ -36,13 +37,14 @@ fun StudioScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val activeMap = StudioContent.maps[state.activeMapId] ?: viewModel.allMaps.first()
     val selectedEntity = state.selectedEntityId?.let { viewModel.engine.entities[it] }
-    val selectedActor = selectedEntity?.let { StudioContent.actors[it.actorId] }
-    val placingActor = state.placingActorId?.let { StudioContent.actors[it] }
+    val selectedActor = selectedEntity?.let { viewModel.actorById(it.actorId) }
+    val placingActor = state.placingActorId?.let { viewModel.actorById(it) }
     val activePreset = getCameraPresetById(state.cinematicPresetId)
 
     // Back gesture closes topmost modal/dock or pauses simulation
     BackHandler(
-        enabled = state.showTechLabModal ||
+        enabled = state.showAssetLabModal ||
+            state.showTechLabModal ||
             state.showSpecModal ||
             state.showcaseActorId != null ||
             state.identityActorId != null ||
@@ -53,6 +55,7 @@ fun StudioScreen(
             state.lifecycleState == GameLifecycleState.PLAYING
     ) {
         when {
+            state.showAssetLabModal -> viewModel.closeAssetLabModal()
             state.showTechLabModal -> viewModel.closeTechLabModal()
             state.showSpecModal -> viewModel.closeSpecModal()
             state.showcaseActorId != null -> viewModel.closeShowcaseModal()
@@ -116,6 +119,7 @@ fun StudioScreen(
                     onBearingTiltChange = viewModel::setBearingTilt,
                     onOpenShowcase = { viewModel.openShowcaseModal(selectedActor?.id ?: "nimitz_carrier") },
                     onOpenTechLab = viewModel::openTechLabModal,
+                    onOpenAssetLab = viewModel::openAssetLabModal,
                     onPauseGame = viewModel::togglePauseMenu,
                     onZoomIn = {
                         val cl = CameraTransform.clampCameraState(
@@ -147,7 +151,7 @@ fun StudioScreen(
                 // Start-side collapsible UnitsDock (right edge in RTL)
                 UnitsDock(
                     isOpen = state.unitsDockOpen,
-                    actors = viewModel.allActors,
+                    actors = (viewModel.allActors + state.dynamicActors).distinctBy { it.id },
                     activeFaction = state.activeFaction,
                     placingActorId = state.placingActorId,
                     placementScale = state.placementScale,
@@ -252,7 +256,7 @@ fun StudioScreen(
 
         // Modals
         state.identityActorId?.let { id ->
-            StudioContent.actors[id]?.let { actor ->
+            viewModel.actorById(id)?.let { actor ->
                 UnitIdentityModal(
                     actor = actor,
                     onDismiss = viewModel::closeIdentityModal,
@@ -273,6 +277,14 @@ fun StudioScreen(
                 activeMap = activeMap,
                 onDismiss = viewModel::closeSpecModal,
                 onCopiedToast = viewModel::showToast
+            )
+        }
+
+        if (state.showAssetLabModal) {
+            AssetLabModal(
+                viewModel = viewModel,
+                state = state,
+                onDismiss = viewModel::closeAssetLabModal
             )
         }
 

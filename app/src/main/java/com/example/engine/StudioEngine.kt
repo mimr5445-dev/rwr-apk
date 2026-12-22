@@ -36,8 +36,22 @@ import kotlin.math.sin
 
 class StudioEngine(
     initialMap: MapPack,
-    private val actors: Map<String, ActorPack> = StudioContent.actors
+    actors: Map<String, ActorPack> = StudioContent.actors
 ) {
+    /** Mutable registry so imported/bundled real 3D assets can be registered at runtime. */
+    private val actors: MutableMap<String, ActorPack> = LinkedHashMap(actors)
+
+    fun registerActor(pack: ActorPack) {
+        actors[pack.id] = pack
+    }
+
+    fun unregisterActor(actorId: String) {
+        if (!StudioContent.actors.containsKey(actorId)) actors.remove(actorId)
+    }
+
+    fun actorById(actorId: String): ActorPack? = actors[actorId]
+
+    fun allActorsSnapshot(): Map<String, ActorPack> = LinkedHashMap(actors)
     companion object {
         const val TPS = 60
         const val DT = 1f / TPS.toFloat()
