@@ -5,6 +5,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.unit.sp
 import com.example.engine.gltf.GltfModel
 import com.example.engine.gltf.PoseSnapshot
 import com.example.engine.gltf.Vec3
@@ -146,6 +148,7 @@ fun DrawScope.drawSkeletonOverlay(
     view: ModelView3D,
     selectedNode: Int? = null,
     showLabels: Boolean = false,
+    textMeasurer: androidx.compose.ui.text.TextMeasurer? = null,
     lineColor: Color = Color(0xFF22D3EE),
     selectedColor: Color = Color(0xFFF59E0B)
 ) {
@@ -175,19 +178,19 @@ fun DrawScope.drawSkeletonOverlay(
         drawCircle((if (isSel) selectedColor else lineColor).copy(alpha = 0.95f), radius = r, center = proj.first)
         if (isSel) drawCircle(Color.White.copy(alpha = 0.9f), radius = r + 2.2f, center = proj.first, style = Stroke(1.2f))
     }
-    if (showLabels) {
-        val paint = android.graphics.Paint().apply {
-            isAntiAlias = true
-            textSize = 26f
-            color = android.graphics.Color.rgb(165, 243, 252)
-            typeface = android.graphics.Typeface.MONOSPACE
-        }
-        val nativeCanvas = (drawContext.canvas as? androidx.compose.ui.graphics.AndroidCanvas)?.nativeCanvas
-        nativeCanvas?.apply {
-            for ((j, proj) in projected) {
-                val label = model.nodeName(j)
-                drawText(label, proj.first.x + 7f, proj.first.y - 7f, paint)
-            }
+    if (showLabels && textMeasurer != null) {
+        val labelStyle = androidx.compose.ui.text.TextStyle(
+            color = Color(0xFFA5F3FC),
+            fontSize = 10.sp,
+            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+        )
+        for ((j, proj) in projected) {
+            val label = model.nodeName(j)
+            val layout = textMeasurer.measure(androidx.compose.ui.text.AnnotatedString(label), labelStyle)
+            drawText(
+                layout,
+                topLeft = Offset(proj.first.x + 6f, proj.first.y - layout.size.height - 4f)
+            )
         }
     }
     // selected node halo ring even if not a skin joint

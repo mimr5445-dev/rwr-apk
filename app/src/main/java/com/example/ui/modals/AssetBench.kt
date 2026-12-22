@@ -53,6 +53,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.BundledAssets
@@ -130,7 +131,7 @@ fun rememberLoadedModel(sourceKey: String?): LoadedModelState {
         } catch (e: Exception) {
             LoadedModelState(model = null, error = e.message ?: "خطأ في تحميل النموذج", loading = false)
         }
-    }
+    }.value
 }
 
 /** Resolves the studio actor id for a bench/film source key. */
@@ -174,6 +175,7 @@ fun SkinnedPlayerCanvas(
     modifier: Modifier = Modifier
 ) {
     val bind = remember(model) { SkeletonAnimator.bindBounds(model) }
+    val textMeasurer = rememberTextMeasurer()
     val clip = remember(model, clipName) {
         model.animations.firstOrNull { it.name == clipName } ?: model.animations.firstOrNull()
     }
@@ -233,6 +235,7 @@ fun SkinnedPlayerCanvas(
                 drawPosedModel(ps, view, wireframe = wireframe)
                 if (showSkeleton) {
                     drawSkeletonOverlay(
+                        textMeasurer = textMeasurer,
                         model = model,
                         pose = ps,
                         view = view,
