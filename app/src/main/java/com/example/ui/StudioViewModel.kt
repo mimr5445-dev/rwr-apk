@@ -438,7 +438,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         val shots = _uiState.value.filmShots
         val sb = StringBuilder()
         sb.appendLine("meta:")
-        sb.appendLine("  title: "فيلم المخرج — لقطات الأصول الحقيقية"")
+        sb.appendLine("  title: \"فيلم المخرج — لقطات الأصول الحقيقية\"")
         sb.appendLine("  map: ${_uiState.value.activeMapId}")
         sb.appendLine("timeline:")
         var at = 0f

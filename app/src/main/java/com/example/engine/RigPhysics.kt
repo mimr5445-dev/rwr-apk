@@ -70,7 +70,7 @@ class RigidBodyState(
         var impacted = false
         val yawRad = Math.toRadians(yawDeg.toDouble()).toFloat()
         val fwd = Vec3(sin(yawRad), 0f, kotlin.math.cos(yawRad)).normalized()
-        for (s in steps.indices) {
+        repeat(steps) {
             vel += fwd * (engineAccel * throttle * dt)
             yawVel += turnAccel * steering * dt * (if (vel.length() > 0.01f || abs(throttle) > 0.01f) 1f else 0.35f)
             // gravity

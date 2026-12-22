@@ -81,7 +81,7 @@ data class Quat(val x: Float, val y: Float, val z: Float, val w: Float) {
                     a.w + (b.w - a.w) * t
                 ).normalized()
             }
-            val theta = Math.acos(d.coerceIn(-1f, 1f)).toFloat()
+            val theta = Math.acos(d.coerceIn(-1f, 1f).toDouble()).toFloat()
             val sinTheta = sin(theta.toDouble()).toFloat()
             if (absSmall(sinTheta)) return a
             val wa = sin(((1f - t) * theta).toDouble()).toFloat() / sinTheta

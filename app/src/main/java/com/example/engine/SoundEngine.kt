@@ -218,7 +218,8 @@ class SoundEngine(context: Context) {
             mp.isLooping = true
             mp.prepare()
             try {
-                mp.playbackParams = PlaybackParams(rate.coerceIn(0.3f, 2.5f), rate.coerceIn(0.3f, 2.5f))
+                val rr = rate.coerceIn(0.3f, 2.5f)
+                mp.playbackParams = PlaybackParams().setSpeed(rr).setPitch(rr)
             } catch (_: Exception) { }
             mp.start()
             loopPlayer = mp
