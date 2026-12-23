@@ -33,11 +33,12 @@ await step('explosion', async () => { await ev(`studio.setThrough(true);studio.s
 await step('library', async () => { const ok = await click('إضافة'); await sleep(5000); shot('4-library'); return ok; });
 await step('back key closes the panel', async () => { sh('adb shell input keyevent 4'); await sleep(4000); return { open: await ev(`document.querySelectorAll('.veil,.full').length`), front: sh('adb shell dumpsys activity activities | grep -m1 topResumedActivity').includes(pkg) }; });
 await step('globe', async () => { const ok = await click('الموقع'); await sleep(15000); shot('5-globe'); sh('adb shell input keyevent 4'); await sleep(3000); return ok; });
-await step('lab', async () => { const ok = await click('المختبر'); await sleep(15000); shot('6-lab'); sh('adb shell input keyevent 4'); await sleep(3000); return ok; });
+await step('lab', async () => { const ok = await click('المختبر'); await until(() => ev(`!!document.querySelector('.full.lab')`), 60000); await sleep(25000); shot('6-lab'); sh('adb shell input keyevent 4'); await sleep(3000); return { ok, stillOpen: await ev(`!!document.querySelector('.full.lab')`) }; });
 await step('export', async () => {
+  await ev(`new MutationObserver(()=>{const m=/(حُفظ الفيلم|توقف التصدير)[^\\n]{0,80}/.exec(document.body.textContent);if(m)window.__said??=m[0]}).observe(document.body,{childList:true,subtree:true,characterData:true})`);
   await ev(`studio.edit(p=>{p.duration=0.5},{level:'act'})`); await sleep(5000); await click('تصدير'); await sleep(2000);
   await ev(`(()=>{const s=document.querySelector('.sheet select');s.value=720;s.dispatchEvent(new Event('change'))})()`); await click('24 سينمائي'); await click('تصدير الفيديو');
-  const done = await until(async () => { const t = await ev(`document.body.textContent`, 120000); return /حُفظ الفيلم|توقف|تعذر/.exec(t)?.[0]; }, 600000, 4000); shot('7-export');
+  const done = await until(async () => { return ev(`window.__said`, 120000); }, 600000, 4000); shot('7-export');
   return `${done} ${sh('adb shell ls -l /sdcard/Movies/ScenarioStudio').replace(/\n/g, ' ')}`;
 });
 sh('adb shell "cp /sdcard/Movies/ScenarioStudio/*.mp4 /data/local/tmp/film.mp4"'); sh('adb pull /data/local/tmp/film.mp4 shots/film.mp4');

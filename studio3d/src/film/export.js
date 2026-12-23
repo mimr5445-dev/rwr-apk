@@ -15,15 +15,21 @@ export function drawOverlay(g, W, H, film, t, { clear = true } = {}) {
 }
 function wrap(g, t, w) { const o = []; let l = ''; for (const x of t.split(/\s+/)) { const n = l ? l + ' ' + x : x; if (g.measureText(n).width > w && l) { o.push(l); l = x; } else l = n; } if (l) o.push(l); return o; }
 
+/** H.264 plays everywhere, but many phones encode only its simpler profiles: try them all before settling for another codec. */
+async function h264(width, height, fps, bitrate) {
+  const rate = (width * height) / 256 * fps, level = rate <= 108000 && width * height <= 921600 ? '1f' : rate <= 245760 ? '28' : rate <= 522240 ? '2a' : rate <= 983040 ? '33' : '34';
+  for (const profile of ['6400', '4d00', '42e0', '4200']) { const codec = `avc1.${profile}${level}`; if (await VideoEncoder.isConfigSupported({ codec, width, height, bitrate, framerate: fps }).then((r) => r.supported, () => false)) return codec; }
+}
+
 /** Renders the film frame by frame (never dropping one) and muxes picture and sound into a video file. */
 export async function exportFilm({ stage, film, mixer, width, height, fps, t0 = 0, t1, bitrate, onProgress, signal, format = 'mp4' }) {
   if (!('VideoEncoder' in window)) throw new Error('هذا الجهاز لا يدعم ترميز الفيديو. حدّث Android System WebView.');
-  let fmt = format === 'mp4' ? new Mp4OutputFormat({ fastStart: 'in-memory' }) : new WebMOutputFormat(), codec = await getFirstEncodableVideoCodec(fmt.getSupportedVideoCodecs().filter((c) => (format === 'mp4' ? ['avc', 'hevc', 'vp9', 'av1'] : ['vp9', 'vp8', 'av1']).includes(c)), { width, height, bitrate });
+  let fmt = format === 'mp4' ? new Mp4OutputFormat({ fastStart: 'in-memory' }) : new WebMOutputFormat(), full, codec = format === 'mp4' && (full = await h264(width, height, fps, bitrate)) ? 'avc' : await getFirstEncodableVideoCodec(fmt.getSupportedVideoCodecs().filter((c) => (format === 'mp4' ? ['avc', 'hevc', 'vp9', 'av1'] : ['vp9', 'vp8', 'av1']).includes(c)), { width, height, bitrate });
   if (!codec) { fmt = new WebMOutputFormat(); codec = await getFirstEncodableVideoCodec(['vp9', 'vp8', 'av1'], { width, height, bitrate }); }
   if (!codec) throw new Error('لا يوجد مرمّز فيديو مناسب لهذه الدقة على هذا الجهاز.');
   const ac = await getFirstEncodableAudioCodec(fmt.getSupportedAudioCodecs(), { numberOfChannels: 2, sampleRate: 48000, bitrate: 160000 });
   const cv = document.createElement('canvas'); cv.width = width; cv.height = height; const g = cv.getContext('2d', { alpha: false });
-  const out = new Output({ format: fmt, target: new BufferTarget() }), vs = new CanvasSource(cv, { codec, bitrate, keyFrameInterval: 2, latencyMode: 'quality' }); out.addVideoTrack(vs, { frameRate: fps });
+  const out = new Output({ format: fmt, target: new BufferTarget() }), vs = new CanvasSource(cv, { codec, ...(full && { fullCodecString: full }), bitrate, keyFrameInterval: 2, latencyMode: 'quality' }); out.addVideoTrack(vs, { frameRate: fps });
   let as = null; if (ac) { as = new AudioBufferSource({ codec: ac, bitrate: 160000 }); out.addAudioTrack(as); }
   const n = Math.max(1, Math.round((t1 - t0) * fps)), cam = new THREE.PerspectiveCamera(40, width / height, 0.08, 60000);
   await out.start();
