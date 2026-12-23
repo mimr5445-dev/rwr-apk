@@ -1,0 +1,48 @@
+import * as THREE from 'three';
+import { h, btn, toast } from './dom.js';
+import { loadPhysics, Phys, DriveVehicle, axles, STEP } from '../phys/phys.js';
+import { at, atAngle } from '../film/track.js';
+import { clamp, fmtTime } from '../lib/util.js';
+
+const V3 = THREE.Vector3, Q = THREE.Quaternion, UP = new V3(0, 1, 0);
+/** Live driving. Vehicles run on real suspension, engine and tyres; soldiers follow the stick at true gait speeds. The run is recorded. */
+export class Pilot {
+  constructor(S) { this.S = S; this.on = false; this.keys = {}; const k = (d) => (e) => { if (!this.on) return; const c = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', ShiftLeft: 'run', Space: 'brake' }[e.code]; if (c) { this.keys[c] = d; e.preventDefault(); e.stopPropagation(); } if (d && e.code === 'Escape') this.stop(); }; addEventListener('keydown', k(true), true); addEventListener('keyup', k(false), true); }
+  async start(d) {
+    const S = this.S; if (this.on) return; if (S.pending >= 1) await S.film.sync(); S.pause(); S.endMode(); S.stage.through = false; await loadPhysics(); const r = S.rt(d.id); if (!r?.unit) return;
+    const t0 = Math.min(S.t, S.p.duration - 0.5), T = r.track, pos = new V3(at(T.x, t0), at(T.y, t0), at(T.z, t0)), yaw = atAngle(T.yaw, t0); this.old = d.path ? { path: d.path } : {}; this.d = d; this.r = r; this.t0 = t0; this.t = 0; this.acc = 0; this.rec = []; this.live = false; this.stick = { x: 0, y: 0 }; this.camYaw = yaw; this.sol = r.type === 'soldier'; this.pre = (d.path || []).filter((q) => q[0] < t0); this.v = 0; this.yaw = yaw; this.pos = pos;
+    if (!this.sol) {
+      const P = (this.P = new Phys()), u = r.unit, s = d.scale || 1, it = r.it; P.heightfield(S.stage.terrain.field()); for (const q of S.film.rt.values()) { if (q === r || !q.unit || q.type === 'soldier' || q.it.kind === 'aircraft' || /tent|camo|bush|helipad|tree|palm/.test(q.it.id)) continue; const e = q.def.scale || 1, w = q.unit; S.film.pose(q, t0); P.body(P.offsetShape(P.box(...w.half.map((x) => Math.max(x * e, 0.03))), { x: w.center[0] * e, y: w.center[1] * e, z: w.center[2] * e }, { x: 0, y: 0, z: 0, w: 1 }), w.object.position, w.object.quaternion, { type: 'static' }); }
+      const tr = it.drive === 'tracked', hx = u.half[0] * s, hz = u.half[2] * s; let W = axles(u.wheels.map((w) => ({ x: w.c.x * s, y: w.c.y * s, z: w.c.z * s, r: w.r * s, left: w.left }))); { const zs = W.map((w) => w.z), a = Math.max(...zs), b = Math.min(...zs), m = u.center[2] * s; if (W.length && (a - b < hz * 0.7 || a < m + hz * 0.15 || b > m - hz * 0.15 || W[0].r < 0.25)) W = []; } if (!W.length) { const rr = clamp(u.half[1] * 0.42 * s, 0.32, 0.65), n = tr ? 5 : hz > 4.5 ? 4 : 2; W = []; for (let i = 0; i < n; i++) for (const l of [1, -1]) W.push({ x: l * (hx - 0.2), y: rr, z: hz * 0.72 - i * hz * 1.44 / (n - 1), r: rr, left: l > 0 }); }
+      const z0 = Math.max(...W.map((w) => w.z)), zm = (z0 + Math.min(...W.map((w) => w.z))) / 2; for (const w of W) w.steer = !tr && w.z > zm + 0.1 ? 0.55 * (w.z - zm) / (z0 - zm) : 0; const low = Math.max(...W.map((w) => w.r));
+      const hy = Math.max(0.35, (u.half[1] * 2 * s - low) / 2 * 0.8); this.car = new DriveVehicle(P, { tracked: tr, mass: it.mass || 9000, half: [hx * 0.92, hy, hz * 0.96], center: [0, low + hy, u.center[2] * s], wheels: W, maxSpeed: it.speed || 22 }, pos.clone().add(new V3(0, 0.25, 0)), new Q().setFromAxisAngle(UP, yaw)); for (let i = 0; i < 90; i++) P.step(); // settle on its suspension
+      P.get(this.car.body, this.car.pos, this.car.quat); this.zeroY = this.car.pos.y - S.film.ground(this.car.pos.x, this.car.pos.z);
+    }
+    this.#ui(); this.on = true; S.stage.ctl.enabled = false; this.last = 0; S.el.classList.add('driving'); toast(this.sol ? 'حرّك العصا للمشي، وادفعها إلى آخرها للركض. ابدأ التسجيل عندما تكون جاهزاً.' : 'العصا للوقود والتوجيه. ابدأ التسجيل عندما تكون جاهزاً.');
+  }
+  #ui() {
+    const S = this.S, st = h('div.stick', {}, (this.knob = h('i'))); st.style.insetInlineEnd = '14px'; let id = null; const mv = (e) => { const b = st.getBoundingClientRect(), x = (e.clientX - b.left - 66) / 50, y = (e.clientY - b.top - 66) / 50, l = Math.max(1, Math.hypot(x, y)); this.stick = { x: x / l, y: -y / l }; this.knob.style.transform = `translate(${x / l * 42}px,${y / l * 42}px)`; }; const up = () => { id = null; this.stick = { x: 0, y: 0 }; this.knob.style.transform = ''; };
+    st.addEventListener('pointerdown', (e) => { id = e.pointerId; st.setPointerCapture(id); mv(e); }); st.addEventListener('pointermove', (e) => id === e.pointerId && mv(e)); st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+    this.clk = h('b'); this.spd = h('span'); this.bRec = btn('تسجيل', () => { if (!this.live) { this.live = true; this.rec = []; this.t = 0; this.bRec.querySelector('span').textContent = 'حفظ'; } else this.stop(true); }, { ic: 'rec', cls: 'pri' }); this.bar = h('div.recbar', {}, this.bRec, btn('إلغاء', () => this.stop()), this.clk, this.spd); this.st = st; S.viewEl.append(st, this.bar);
+  }
+  frame(now) {
+    const S = this.S, dt = Math.min((now - (this.last || now)) / 1000, 0.05); this.last = now; this.acc += dt; const k = this.keys, x = clamp(this.stick.x + (k.r ? 1 : 0) - (k.l ? 1 : 0), -1, 1), y = clamp(this.stick.y + (k.u ? 1 : 0) - (k.d ? 1 : 0), -1, 1), q = new Q(); let n = 0;
+    while (this.acc >= STEP) { this.acc -= STEP; if (++n > 6) { this.acc = 0; break; }
+      if (this.sol) { const m = Math.min(1, Math.hypot(x, y)), top = this.S.rt(this.d.id).def.stance === 'crouch' ? 1.5 : k.run || m > 0.92 ? 4.6 : 1.5, want = m > 0.12 ? (k.run ? 5.6 : m > 0.92 && !k.u && !k.d && !k.l && !k.r ? top : 1.5 * Math.max(m, 0.7)) : 0; this.v += clamp(want - this.v, -STEP * 7, STEP * 4.5); if (m > 0.12) { const a = this.camYaw + Math.atan2(-x, y); let e = (a - this.yaw) % (Math.PI * 2); if (e > Math.PI) e -= Math.PI * 2; if (e < -Math.PI) e += Math.PI * 2; this.yaw += clamp(e, -STEP * 5.5, STEP * 5.5); } this.pos.x += Math.sin(this.yaw) * this.v * STEP; this.pos.z += Math.cos(this.yaw) * this.v * STEP; this.pos.y = S.film.ground(this.pos.x, this.pos.z); q.setFromAxisAngle(UP, this.yaw); }
+      else { this.car.input.f = Math.abs(y) < 0.08 ? 0 : y; this.car.input.r = Math.abs(x) < 0.08 ? 0 : x; this.car.input.brake = k.brake ? 1 : 0; this.P.step(); this.P.get(this.car.body, this.pos, q); this.pos.y -= this.zeroY; this.v = this.car.forwardSpeed; this.yaw = Math.atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y)); }
+      if (this.live) { const f = Math.round(this.t / STEP); if (f % 2 === 0) this.rec.push([+(this.t0 + this.t).toFixed(4), +this.pos.x.toFixed(3), +this.pos.y.toFixed(3), +this.pos.z.toFixed(3), ...q.toArray().map((v) => +v.toFixed(5))]); this.t += STEP; }
+    }
+    const lim = S.stage.terrain.limit - 5; if (Math.abs(this.pos.x) > lim || Math.abs(this.pos.z) > lim) { toast('وصلت إلى حدود المنطقة المفصّلة.', true); this.stop(this.live); return; }
+    if (this.live && (this.rec.length > 30 * 600)) { this.stop(true); return; } S.t = Math.min(this.t0 + (this.live ? this.t : 0), S.p.duration); if (n) { if (this.sol) q.setFromAxisAngle(UP, this.yaw); else { this.P.get(this.car.body, this.pos, q); this.pos.y -= this.zeroY; } this.quat = q; }
+    this.clk.textContent = this.live ? fmtTime(this.t0 + this.t) : ''; this.spd.textContent = `${Math.round(Math.abs(this.v) * 3.6)} كم/س`; S.tl.head();
+    if (!this.sol || Math.abs(this.v) < 0.3) { let e = (this.yaw - this.camYaw) % (Math.PI * 2); if (e > Math.PI) e -= Math.PI * 2; if (e < -Math.PI) e += Math.PI * 2; if (!this.sol) this.camYaw += e * Math.min(1, dt * 2.6); }
+    const R = this.sol ? 3.4 : Math.max(this.r.unit.half[2] * 3.4, 8), H = this.sol ? 1.9 : this.r.unit.half[1] * 2 + R * 0.22, c = S.stage.cam, tg = this.pos.clone().add(new V3(0, this.sol ? 1.25 : this.r.unit.center[1] + 0.4, 0)); if (this.sol && this.v > 0.3) { let e = (this.yaw - this.camYaw) % (Math.PI * 2); if (e > Math.PI) e -= Math.PI * 2; if (e < -Math.PI) e += Math.PI * 2; if (Math.abs(e) < 2.4) this.camYaw += e * Math.min(1, dt * 0.9); }
+    const w = this.pos.clone().add(new V3(-Math.sin(this.camYaw) * R, H, -Math.cos(this.camYaw) * R)); w.y = Math.max(w.y, S.film.ground(w.x, w.z) + 0.6); c.position.lerp(w, this.fresh ? 1 : Math.min(1, dt * 5)); S.stage.ctl.target.copy(tg); c.lookAt(tg); this.#live(dt);
+  }
+  /** show the driven unit at its live position by giving the film a one-sample path */
+  #live(dt) { const T = this.r.track, i = Math.floor(this.S.t * 30); if (!this.saved) this.saved = { free: T.free, a: ['x', 'y', 'z', 'yaw', 'speed', 'dist'].map((k) => T[k].slice()) }; const j0 = Math.max(0, i - 1), j1 = Math.min(T.N - 1, i + 4); this.dist = (this.dist || 0) + this.v * dt; for (let j = j0; j <= j1; j++) { T.x[j] = this.pos.x; T.y[j] = this.pos.y; T.z[j] = this.pos.z; T.yaw[j] = this.yaw; T.speed[j] = Math.abs(this.v); T.dist[j] = this.dist; } if (!this.sol) T.free = { t0: 0, t1: 1e9, d: [[0, 0, 0, 0, ...this.quat?.toArray() ?? [0, 0, 0, 1]], [1, 0, 0, 0, ...this.quat?.toArray() ?? [0, 0, 0, 1]]] }; else this.r.unit.live(this.S.t, this.v, dt); }
+  stop(save) {
+    if (!this.on) return; const S = this.S, d = this.d, rec = this.rec; this.on = false; S.el.classList.remove('driving'); this.st.remove(); this.bar.remove(); S.stage.ctl.enabled = true; this.car?.dispose(); this.P?.dispose(); this.car = this.P = null; this.saved = null; this.keys = {}; this.dist = 0;
+    if (save && rec.length > 8) S.edit((p) => { d.path = rec; const e = Math.ceil(rec[rec.length - 1][0] + 1); if (e > p.duration) p.duration = e; }, { level: 'act' }); else { S.film.compile(); S.dirty = true; } S.ui(); S.topBar();
+  }
+}

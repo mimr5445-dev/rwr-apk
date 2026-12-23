@@ -1,0 +1,1113 @@
+{
+ "version": 1,
+ "items": [
+  {
+   "id": "sergeant",
+   "kind": "characters",
+   "name": "رقيب ميداني",
+   "file": "characters/sergeant.glb",
+   "face": true,
+   "credit": {
+    "title": "Microsoft Rocketbox Avatar Library",
+    "author": "Microsoft",
+    "license": "MIT",
+    "url": "https://github.com/microsoft/Microsoft-Rocketbox"
+   },
+   "bytes": 1173628
+  },
+  {
+   "id": "rifleman",
+   "kind": "characters",
+   "name": "رامي مشاة",
+   "file": "characters/rifleman.glb",
+   "face": true,
+   "credit": {
+    "title": "Microsoft Rocketbox Avatar Library",
+    "author": "Microsoft",
+    "license": "MIT",
+    "url": "https://github.com/microsoft/Microsoft-Rocketbox"
+   },
+   "bytes": 1070460
+  },
+  {
+   "id": "medic",
+   "kind": "characters",
+   "name": "جندي إسناد",
+   "file": "characters/medic.glb",
+   "face": true,
+   "credit": {
+    "title": "Microsoft Rocketbox Avatar Library",
+    "author": "Microsoft",
+    "license": "MIT",
+    "url": "https://github.com/microsoft/Microsoft-Rocketbox"
+   },
+   "bytes": 1025236
+  },
+  {
+   "id": "officer",
+   "kind": "characters",
+   "name": "ضابط أركان",
+   "file": "characters/officer.glb",
+   "face": true,
+   "credit": {
+    "title": "Microsoft Rocketbox Avatar Library",
+    "author": "Microsoft",
+    "license": "MIT",
+    "url": "https://github.com/microsoft/Microsoft-Rocketbox"
+   },
+   "bytes": 933460
+  },
+  {
+   "id": "soldier_f",
+   "kind": "characters",
+   "name": "مجندة",
+   "file": "characters/soldier_f.glb",
+   "face": true,
+   "credit": {
+    "title": "Microsoft Rocketbox Avatar Library",
+    "author": "Microsoft",
+    "license": "MIT",
+    "url": "https://github.com/microsoft/Microsoft-Rocketbox"
+   },
+   "bytes": 1002204
+  },
+  {
+   "id": "desert_trooper",
+   "kind": "characters",
+   "name": "مقاتل صحراوي",
+   "file": "characters/desert_trooper.glb",
+   "credit": {
+    "title": "Sand soldier",
+    "author": "buh-late (kit: britdawgmasterfunk)",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/sand-soldier-outdated-98e1431914c1408f958d9c694352cc92"
+   },
+   "bytes": 1234640
+  },
+  {
+   "id": "forest_trooper",
+   "kind": "characters",
+   "name": "مقاتل غابات",
+   "file": "characters/forest_trooper.glb",
+   "credit": {
+    "title": "Forest soldier",
+    "author": "buh-late (kit: britdawgmasterfunk)",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/forest-soldier-outdated-b265975196394070837366de9a0ddb7c"
+   },
+   "bytes": 1185764
+  },
+  {
+   "id": "heavy_trooper",
+   "kind": "characters",
+   "name": "اقتحام ثقيل",
+   "file": "characters/heavy_trooper.glb",
+   "credit": {
+    "title": "Heavy soldier",
+    "author": "buh-late (kit: britdawgmasterfunk)",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/986025efdcc14d3c9f409756d6a734c1"
+   },
+   "bytes": 970604
+  },
+  {
+   "id": "combat",
+   "kind": "motions",
+   "name": "مكتبة الحركة القتالية",
+   "file": "motions/combat.glb",
+   "socket": "WeaponSocket",
+   "credit": {
+    "title": "Universal Animation Library 1+2 / 100STYLE / rig",
+    "author": "Quaternius (CC0), Mason et al. 100STYLE (CC BY 4.0), BAMEN rig (CC BY 4.0)",
+    "license": "CC0 + CC BY 4.0",
+    "url": "https://quaternius.com"
+   },
+   "bytes": 2252952
+  },
+  {
+   "id": "cmu_rifle",
+   "kind": "motions",
+   "name": "التقاط حركة CMU بالبندقية",
+   "file": "motions/cmu_rifle.glb",
+   "credit": {
+    "title": "CMU Graphics Lab Motion Capture Database (retargeted by keelp2)",
+    "author": "Carnegie Mellon University",
+    "license": "free use",
+    "url": "http://mocap.cs.cmu.edu"
+   },
+   "bytes": 369484
+  },
+  {
+   "id": "t72",
+   "kind": "vehicles",
+   "name": "دبابة T-72",
+   "file": "vehicles/t72.glb",
+   "drive": "tracked",
+   "mass": 41500,
+   "speed": 16,
+   "weapon": "cannon",
+   "paint": true,
+   "credit": {
+    "title": "T-72",
+    "author": "jorasketch",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/t-72-44642db0628240a89c205e9a4c1e334b"
+   },
+   "wheels": 13,
+   "bytes": 1083236
+  },
+  {
+   "id": "leopard2",
+   "kind": "vehicles",
+   "name": "دبابة Leopard 2",
+   "file": "vehicles/leopard2.glb",
+   "drive": "tracked",
+   "mass": 62000,
+   "speed": 19,
+   "weapon": "cannon",
+   "paint": true,
+   "credit": {
+    "title": "Leopard 2",
+    "author": "dannzjs",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/leopard-2-eb6f5560198740269507e9948376414c"
+   },
+   "wheels": 14,
+   "bytes": 1263576
+  },
+  {
+   "id": "t14",
+   "kind": "vehicles",
+   "name": "دبابة T-14 أرماتا",
+   "file": "vehicles/t14.glb",
+   "drive": "tracked",
+   "mass": 55000,
+   "speed": 22,
+   "weapon": "cannon",
+   "paint": true,
+   "credit": {
+    "title": "T-14 Armata",
+    "author": "ScurvyWoof",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/1297ecea4be840dab4c1eccffa79e6f3"
+   },
+   "wheels": 14,
+   "bytes": 966200
+  },
+  {
+   "id": "bmp3",
+   "kind": "vehicles",
+   "name": "عربة قتال BMP-3",
+   "file": "vehicles/bmp3.glb",
+   "drive": "tracked",
+   "mass": 18700,
+   "speed": 19,
+   "weapon": "autocannon",
+   "paint": true,
+   "credit": {
+    "title": "BMP-3",
+    "author": "Lampi (lampilamp)",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/a45b0e7355634b8c8b7e30af416ace73"
+   },
+   "wheels": 12,
+   "bytes": 1658932
+  },
+  {
+   "id": "pzh2000",
+   "kind": "vehicles",
+   "name": "مدفع ذاتي PzH 2000",
+   "file": "vehicles/pzh2000.glb",
+   "drive": "tracked",
+   "mass": 55000,
+   "speed": 16,
+   "weapon": "howitzer",
+   "paint": true,
+   "credit": {
+    "title": "Panzerhaubitze 2000",
+    "author": "gogiart (agt14032013)",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/panzerhaubitze-2000-16fd81fed1c445a6a608a14847ae44d1"
+   },
+   "wheels": 14,
+   "bytes": 1067316
+  },
+  {
+   "id": "tor_m2",
+   "kind": "vehicles",
+   "name": "دفاع جوي Tor-M2",
+   "file": "vehicles/tor_m2.glb",
+   "drive": "tracked",
+   "mass": 37000,
+   "speed": 17,
+   "weapon": "sam",
+   "paint": true,
+   "credit": {
+    "title": "Tor-M2 (SAM-15)",
+    "author": "Chenzoss",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/f7df8c790fd14a3cba9e8b863715abcf"
+   },
+   "wheels": 10,
+   "bytes": 848888
+  },
+  {
+   "id": "stryker",
+   "kind": "vehicles",
+   "name": "مدرعة Stryker",
+   "file": "vehicles/stryker.glb",
+   "drive": "wheeled",
+   "mass": 19000,
+   "speed": 26,
+   "weapon": "autocannon",
+   "paint": true,
+   "credit": {
+    "title": "M1126 Stryker (low-poly)",
+    "author": "ScurvyWoof",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/m1126-stryker-low-poly-66eef8e96a3f477eba57e656ce8ac7a0"
+   },
+   "wheels": 8,
+   "bytes": 644404
+  },
+  {
+   "id": "mrap",
+   "kind": "vehicles",
+   "name": "مدرعة Typhoon MRAP",
+   "file": "vehicles/mrap.glb",
+   "drive": "wheeled",
+   "mass": 12000,
+   "speed": 28,
+   "weapon": "hmg",
+   "paint": true,
+   "credit": {
+    "title": "Typhoon-53949 MRAP",
+    "author": "Inmate (Inmate3108)",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/typhoon-53949-mrap-101f595def4f4a5b8bbb288b78175db7"
+   },
+   "wheels": 4,
+   "bytes": 312932
+  },
+  {
+   "id": "zu23_technical",
+   "kind": "vehicles",
+   "name": "شاحنة ZU-23",
+   "file": "vehicles/zu23_technical.glb",
+   "drive": "wheeled",
+   "mass": 3200,
+   "speed": 30,
+   "weapon": "autocannon",
+   "paint": true,
+   "credit": {
+    "title": "Twin Anti Aircraft Gun + Typhoon MRAP wheels",
+    "author": "vinish.dev, Inmate (Inmate3108)",
+    "license": "CC BY 4.0",
+    "url": "https://vinish.dev/free-3d-models/"
+   },
+   "wheels": 4,
+   "bytes": 211308
+  },
+  {
+   "id": "light_utility",
+   "kind": "vehicles",
+   "name": "عربة دفع رباعي",
+   "file": "vehicles/light_utility.glb",
+   "drive": "wheeled",
+   "mass": 2600,
+   "speed": 32,
+   "paint": true,
+   "credit": {
+    "title": "Tactical Utility 4x4",
+    "author": "vinish.dev",
+    "license": "CC BY 4.0",
+    "url": "https://vinish.dev/free-3d-models/"
+   },
+   "bytes": 284720
+  },
+  {
+   "id": "cargo_truck",
+   "kind": "vehicles",
+   "name": "شاحنة نقل",
+   "file": "vehicles/cargo_truck.glb",
+   "drive": "wheeled",
+   "mass": 9000,
+   "speed": 24,
+   "paint": true,
+   "credit": {
+    "title": "Covered Cargo Truck 4x4",
+    "author": "vinish.dev",
+    "license": "CC BY 4.0",
+    "url": "https://vinish.dev/free-3d-models/"
+   },
+   "bytes": 305404
+  },
+  {
+   "id": "himars",
+   "kind": "vehicles",
+   "name": "راجمة HIMARS",
+   "file": "vehicles/himars.glb",
+   "drive": "wheeled",
+   "mass": 16250,
+   "speed": 23,
+   "weapon": "rocket",
+   "paint": true,
+   "credit": {
+    "title": "M142 HIMARS | FREE MODEL",
+    "author": "Denis.Cherkasov1",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/m142-himars-free-model-9335f45a54e74ffea9301acf17615630"
+   },
+   "bytes": 618444
+  },
+  {
+   "id": "s400",
+   "kind": "vehicles",
+   "name": "منظومة S-400",
+   "file": "vehicles/s400.glb",
+   "drive": "wheeled",
+   "mass": 42000,
+   "speed": 16,
+   "weapon": "sam",
+   "paint": true,
+   "credit": {
+    "title": "S-400 Triumf missile launcher truck",
+    "author": "Chenzoss",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/s-400-triumf-missile-launcher-truck-c2631f0da36b49cda7d7f849b373283f"
+   },
+   "wheels": 4,
+   "bytes": 714896
+  },
+  {
+   "id": "sam_launcher",
+   "kind": "vehicles",
+   "name": "قاذف دفاع جوي مقطور",
+   "file": "vehicles/sam_launcher.glb",
+   "drive": "wheeled",
+   "mass": 24000,
+   "speed": 18,
+   "weapon": "sam",
+   "paint": true,
+   "credit": {
+    "title": "Air Defence Launcher",
+    "author": "vinish.dev",
+    "license": "CC BY 4.0",
+    "url": "https://vinish.dev/free-3d-models/"
+   },
+   "bytes": 1135816
+  },
+  {
+   "id": "buk",
+   "kind": "vehicles",
+   "name": "منظومة Buk",
+   "file": "vehicles/buk.glb",
+   "drive": "wheeled",
+   "mass": 32000,
+   "speed": 18,
+   "weapon": "sam",
+   "paint": true,
+   "credit": {
+    "title": "BUK Missile System",
+    "author": "azlan",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/buk-missile-system-7663f9fca2ce485da8c0fafcf2d40d10"
+   },
+   "wheels": 6,
+   "bytes": 702720
+  },
+  {
+   "id": "ballistic",
+   "kind": "vehicles",
+   "name": "قاذف باليستي (إسكندر)",
+   "file": "vehicles/ballistic.glb",
+   "drive": "wheeled",
+   "mass": 43000,
+   "speed": 16,
+   "weapon": "ballistic",
+   "paint": true,
+   "credit": {
+    "title": "ISKANDER",
+    "author": "dofash_76",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/iskander-244b511ee2ca4f3794d118b872ee229c"
+   },
+   "bytes": 515340
+  },
+  {
+   "id": "fateh110",
+   "kind": "vehicles",
+   "name": "قاذف فاتح-110",
+   "file": "vehicles/fateh110.glb",
+   "drive": "wheeled",
+   "mass": 15000,
+   "speed": 18,
+   "weapon": "ballistic",
+   "paint": true,
+   "credit": {
+    "title": "Fateh-110 launcher (derived)",
+    "author": "vinish.dev",
+    "license": "CC BY 4.0",
+    "url": "https://vinish.dev/free-3d-models/"
+   },
+   "wheels": 6,
+   "bytes": 359944
+  },
+  {
+   "id": "f15ex",
+   "kind": "aircraft",
+   "name": "مقاتلة F-15EX",
+   "file": "aircraft/f15ex.glb",
+   "drive": "jet",
+   "mass": 20000,
+   "speed": 230,
+   "weapon": "aam",
+   "credit": {
+    "title": "F-15EX Eagle II - Game-Ready Jet",
+    "author": "xFORTUNAx",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/ff701d5bbc1f483dbd6d46db3008c12f"
+   },
+   "bytes": 604612
+  },
+  {
+   "id": "su57",
+   "kind": "aircraft",
+   "name": "مقاتلة Su-57",
+   "file": "aircraft/su57.glb",
+   "drive": "jet",
+   "mass": 25000,
+   "speed": 230,
+   "weapon": "aam",
+   "credit": {
+    "title": "Sukhoi Su-57 — 054",
+    "author": "mgg8",
+    "license": "CC0",
+    "url": "https://sketchfab.com/3d-models/3b5c6ecdbc54480384411551457217a6"
+   },
+   "bytes": 365444
+  },
+  {
+   "id": "ah1z",
+   "kind": "aircraft",
+   "name": "مروحية AH-1Z فايبر",
+   "file": "aircraft/ah1z.glb",
+   "drive": "heli",
+   "mass": 8400,
+   "speed": 70,
+   "weapon": "agm",
+   "paint": true,
+   "credit": {
+    "title": "AH-1Z Viper Attack Helicopter",
+    "author": "DevPoly3D",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/ah-1z-viper-attack-helicopter-military-gunship-5dcf02be61c44d6badfca44f71765958"
+   },
+   "bytes": 889436
+  },
+  {
+   "id": "mi28",
+   "kind": "aircraft",
+   "name": "مروحية Mi-28N",
+   "file": "aircraft/mi28.glb",
+   "drive": "heli",
+   "mass": 11500,
+   "speed": 75,
+   "weapon": "agm",
+   "paint": true,
+   "credit": {
+    "title": "Mi-28N Havoc",
+    "author": "Rukh3D",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/mi-28n-havoc-3e80c95bbadf46abbafba9d9a08afc68"
+   },
+   "bytes": 547096
+  },
+  {
+   "id": "uh60",
+   "kind": "aircraft",
+   "name": "مروحية UH-60",
+   "file": "aircraft/uh60.glb",
+   "drive": "heli",
+   "mass": 9900,
+   "speed": 72,
+   "paint": true,
+   "credit": {
+    "title": "Sikorsky UH-60 Black Hawk",
+    "author": "helijah",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/ee81eb66006b4d8980d0cf9ff6304b69"
+   },
+   "bytes": 441804
+  },
+  {
+   "id": "mq9",
+   "kind": "aircraft",
+   "name": "مسيّرة MQ-9",
+   "file": "aircraft/mq9.glb",
+   "drive": "prop",
+   "mass": 4700,
+   "speed": 80,
+   "weapon": "agm",
+   "paint": true,
+   "credit": {
+    "title": "MQ-9 Reaper",
+    "author": "Tyler V Howell",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/eff549610fee4f20904f7b388a3a0830"
+   },
+   "bytes": 379976
+  },
+  {
+   "id": "tb2",
+   "kind": "aircraft",
+   "name": "مسيّرة TB2",
+   "file": "aircraft/tb2.glb",
+   "drive": "prop",
+   "mass": 700,
+   "speed": 60,
+   "weapon": "agm",
+   "paint": true,
+   "credit": {
+    "title": "Bayraktar TB2",
+    "author": "Kellot",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/097dbe6815c24f31957c111cd922a7cd"
+   },
+   "bytes": 315608
+  },
+  {
+   "id": "shahed",
+   "kind": "aircraft",
+   "name": "مسيّرة انقضاضية",
+   "file": "aircraft/shahed.glb",
+   "drive": "prop",
+   "mass": 200,
+   "speed": 50,
+   "weapon": "kamikaze",
+   "paint": true,
+   "credit": {
+    "title": "Iranian Shahed-136 military drone",
+    "author": "Chenzoss",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/af8ac3d45ade494fb280c99922513ae2"
+   },
+   "bytes": 266128
+  },
+  {
+   "id": "tomahawk",
+   "kind": "missiles",
+   "name": "صاروخ جوال",
+   "file": "missiles/tomahawk.glb",
+   "credit": {
+    "title": "BGM-109 Tomahawk missile",
+    "author": "RickSlash",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/da71eb1c023b444aba15ff37710e9613"
+   },
+   "bytes": 50364
+  },
+  {
+   "id": "missile",
+   "kind": "missiles",
+   "name": "صاروخ",
+   "file": "missiles/missile.glb",
+   "credit": {
+    "title": "Missile",
+    "author": "Jarlan Perez",
+    "license": "CC BY 3.0",
+    "url": "https://poly.pizza/u/Jarlan%20Perez"
+   },
+   "bytes": 6020
+  },
+  {
+   "id": "carrier",
+   "kind": "ships",
+   "name": "حاملة طائرات",
+   "file": "ships/carrier.glb",
+   "drive": "ship",
+   "speed": 15,
+   "mass": 97000000,
+   "length": 337,
+   "credit": {
+    "title": "Gerald Ford Aircraft Carrier",
+    "author": "Usman Zia",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/gerald-ford-aircraft-carrier-324120997379466caad30917911bcd8b"
+   },
+   "bytes": 99932
+  },
+  {
+   "id": "destroyer",
+   "kind": "ships",
+   "name": "مدمرة صواريخ",
+   "file": "ships/destroyer.glb",
+   "drive": "ship",
+   "speed": 15,
+   "mass": 9000000,
+   "weapon": "cruise",
+   "length": 155,
+   "credit": {
+    "title": "1:1 Low poly US NAVY DDG-51 USS Arleigh Burke.",
+    "author": "Yi Tsung Lee",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/11-low-poly-us-navy-ddg-51-uss-arleigh-burke-17be09c31c6047e4a5969b68c29eba03"
+   },
+   "bytes": 187120
+  },
+  {
+   "id": "submarine",
+   "kind": "ships",
+   "name": "غواصة",
+   "file": "ships/submarine.glb",
+   "drive": "ship",
+   "speed": 10,
+   "mass": 1800000,
+   "weapon": "cruise",
+   "length": 56,
+   "credit": {
+    "title": "Jang Bogo-class (Type 209) Submarine",
+    "author": "Artech",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/koreanavy-jang-bogo-classtype209-submarine-abd6a2cd5fe14f6baa16e64c2d20f317"
+   },
+   "bytes": 95576
+  },
+  {
+   "id": "m4a1",
+   "kind": "weapons",
+   "name": "بندقية M4A1",
+   "file": "weapons/m4a1.glb",
+   "shot": "rifle",
+   "rpm": 750,
+   "v0": 880,
+   "credit": {
+    "title": "Colt M4A1 Carbine",
+    "author": "8sianDude (haoliu95)",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/fa4a73faf4234e5db4066335074a7655"
+   },
+   "bytes": 70720
+  },
+  {
+   "id": "ak74m",
+   "kind": "weapons",
+   "name": "بندقية AK-74M",
+   "file": "weapons/ak74m.glb",
+   "shot": "ak",
+   "rpm": 650,
+   "v0": 880,
+   "credit": {
+    "title": "AK-74M Assault Rifle",
+    "author": "FJH",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/9084c3bae8224d338103997bc3101480"
+   },
+   "bytes": 82168
+  },
+  {
+   "id": "ak12",
+   "kind": "weapons",
+   "name": "بندقية AK-12",
+   "file": "weapons/ak12.glb",
+   "shot": "ak",
+   "rpm": 700,
+   "v0": 880,
+   "credit": {
+    "title": "AK-12",
+    "author": "rwroclav",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/f78ad7ae10ad4335b3ad81be3ec15bb0"
+   },
+   "bytes": 86212
+  },
+  {
+   "id": "svd",
+   "kind": "weapons",
+   "name": "قناصة SVD",
+   "file": "weapons/svd.glb",
+   "shot": "sniper",
+   "rpm": 40,
+   "v0": 830,
+   "credit": {
+    "title": "SVD (Dragunov) *Updated*",
+    "author": "WillyG99",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/d4a9412275aa4974b146ad8ce9dc5fc2"
+   },
+   "bytes": 70708
+  },
+  {
+   "id": "pkm",
+   "kind": "weapons",
+   "name": "رشاش PKM",
+   "file": "weapons/pkm.glb",
+   "shot": "lmg",
+   "rpm": 650,
+   "v0": 825,
+   "credit": {
+    "title": "Low-Poly PKM",
+    "author": "TastyTony",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/626082c669c740efa06e03c63b7bc2d9"
+   },
+   "bytes": 113240
+  },
+  {
+   "id": "m249",
+   "kind": "weapons",
+   "name": "رشاش M249",
+   "file": "weapons/m249.glb",
+   "shot": "lmg",
+   "rpm": 800,
+   "v0": 915,
+   "credit": {
+    "title": "Low-Poly M249 SAW",
+    "author": "TastyTony",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/76011c365636451c90a8e3a46c2d8ca5"
+   },
+   "bytes": 112500
+  },
+  {
+   "id": "javelin",
+   "kind": "weapons",
+   "name": "جافلين مضاد دروع",
+   "file": "weapons/javelin.glb",
+   "shot": "atgm",
+   "shoulder": true,
+   "credit": {
+    "title": "FGM-148 Javelin (Low-Poly)",
+    "author": "GoldbergR",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/140a6ed5943b4b668401a46750fb0686"
+   },
+   "bytes": 94008
+  },
+  {
+   "id": "kornet",
+   "kind": "weapons",
+   "name": "كورنيت مضاد دروع",
+   "file": "weapons/kornet.glb",
+   "shot": "atgm",
+   "shoulder": true,
+   "credit": {
+    "title": "9M133 Kornet / AT-14 Spriggan",
+    "author": "XEPCOH_552",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/8b1d8e081c9744598b2ec4127d1c72df"
+   },
+   "bytes": 114540
+  },
+  {
+   "id": "igla",
+   "kind": "weapons",
+   "name": "إيغلا مضاد طائرات",
+   "file": "weapons/igla.glb",
+   "shot": "manpads",
+   "shoulder": true,
+   "credit": {
+    "title": "9K338 Igla-S MANPADS and 9M342 missile",
+    "author": "xFORTUNAx",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/c6915db171ee4bcf8438074c3ddece91"
+   },
+   "bytes": 82804
+  },
+  {
+   "id": "sandbags",
+   "kind": "props",
+   "name": "أكياس رمل",
+   "file": "props/sandbags.glb",
+   "credit": {
+    "title": "Sandbag Position",
+    "author": "vinish.dev",
+    "license": "CC BY 4.0",
+    "url": "https://vinish.dev/free-3d-models/"
+   },
+   "bytes": 512116
+  },
+  {
+   "id": "hedgehog",
+   "kind": "props",
+   "name": "عائق مضاد للدبابات",
+   "file": "props/hedgehog.glb",
+   "dynamic": 300,
+   "credit": {
+    "title": "Anti-Tank Hedgehog",
+    "author": "vinish.dev",
+    "license": "CC BY 4.0",
+    "url": "https://vinish.dev/free-3d-models/"
+   },
+   "bytes": 41288
+  },
+  {
+   "id": "barrier",
+   "kind": "props",
+   "name": "حاجز خرساني",
+   "file": "props/barrier.glb",
+   "dynamic": 900,
+   "credit": {
+    "title": "Poly Haven",
+    "author": "Poly Haven",
+    "license": "CC0",
+    "url": "https://polyhaven.com"
+   },
+   "bytes": 159092
+  },
+  {
+   "id": "bunker",
+   "kind": "props",
+   "name": "دشمة خرسانية",
+   "file": "props/bunker.glb",
+   "credit": {
+    "title": "Concrete Pillbox",
+    "author": "vinish.dev",
+    "license": "CC BY 4.0",
+    "url": "https://vinish.dev/free-3d-models/"
+   },
+   "bytes": 291920
+  },
+  {
+   "id": "ammo_bunker",
+   "kind": "props",
+   "name": "مخزن ذخيرة",
+   "file": "props/ammo_bunker.glb",
+   "credit": {
+    "title": "Ammunition Bunker",
+    "author": "vinish.dev",
+    "license": "CC BY 4.0",
+    "url": "https://vinish.dev/free-3d-models/"
+   },
+   "bytes": 72660
+  },
+  {
+   "id": "guard_tower",
+   "kind": "props",
+   "name": "برج حراسة",
+   "file": "props/guard_tower.glb",
+   "credit": {
+    "title": "Steel Lookout Tower",
+    "author": "vinish.dev",
+    "license": "CC BY 4.0",
+    "url": "https://vinish.dev/free-3d-models/"
+   },
+   "bytes": 82612
+  },
+  {
+   "id": "tent",
+   "kind": "props",
+   "name": "خيمة عسكرية",
+   "file": "props/tent.glb",
+   "credit": {
+    "title": "Army Tent",
+    "author": "vinish.dev",
+    "license": "CC BY 4.0",
+    "url": "https://vinish.dev/free-3d-models/"
+   },
+   "bytes": 416056
+  },
+  {
+   "id": "command_post",
+   "kind": "props",
+   "name": "مركز قيادة",
+   "file": "props/command_post.glb",
+   "credit": {
+    "title": "Container Command Post",
+    "author": "vinish.dev",
+    "license": "CC BY 4.0",
+    "url": "https://vinish.dev/free-3d-models/"
+   },
+   "bytes": 71228
+  },
+  {
+   "id": "barracks",
+   "kind": "props",
+   "name": "ثكنة",
+   "file": "props/barracks.glb",
+   "credit": {
+    "title": "Prefab Barracks",
+    "author": "vinish.dev",
+    "license": "CC BY 4.0",
+    "url": "https://vinish.dev/free-3d-models/"
+   },
+   "bytes": 111524
+  },
+  {
+   "id": "radar",
+   "kind": "props",
+   "name": "صاري رادار",
+   "file": "props/radar.glb",
+   "credit": {
+    "title": "Radar Mast",
+    "author": "vinish.dev",
+    "license": "CC BY 4.0",
+    "url": "https://vinish.dev/free-3d-models/"
+   },
+   "bytes": 78528
+  },
+  {
+   "id": "helipad",
+   "kind": "props",
+   "name": "مهبط مروحيات",
+   "file": "props/helipad.glb",
+   "credit": {
+    "title": "Base Helipad",
+    "author": "vinish.dev",
+    "license": "CC BY 4.0",
+    "url": "https://vinish.dev/free-3d-models/"
+   },
+   "bytes": 59316
+  },
+  {
+   "id": "camo_net",
+   "kind": "props",
+   "name": "شبكة تمويه",
+   "file": "props/camo_net.glb",
+   "credit": {
+    "title": "Camouflage Net",
+    "author": "vinish.dev",
+    "license": "CC BY 4.0",
+    "url": "https://vinish.dev/free-3d-models/"
+   },
+   "bytes": 304396
+  },
+  {
+   "id": "crate",
+   "kind": "props",
+   "name": "صندوق ذخيرة",
+   "file": "props/crate.glb",
+   "dynamic": 40,
+   "credit": {
+    "title": "Poly Haven",
+    "author": "Poly Haven",
+    "license": "CC0",
+    "url": "https://polyhaven.com"
+   },
+   "bytes": 137336
+  },
+  {
+   "id": "barrel",
+   "kind": "props",
+   "name": "برميل وقود",
+   "file": "props/barrel.glb",
+   "dynamic": 60,
+   "credit": {
+    "title": "Poly Haven",
+    "author": "Poly Haven",
+    "license": "CC0",
+    "url": "https://polyhaven.com"
+   },
+   "bytes": 140620
+  },
+  {
+   "id": "jerrycan",
+   "kind": "props",
+   "name": "جركن",
+   "file": "props/jerrycan.glb",
+   "dynamic": 12,
+   "credit": {
+    "title": "Poly Haven",
+    "author": "Poly Haven",
+    "license": "CC0",
+    "url": "https://polyhaven.com"
+   },
+   "bytes": 162748
+  },
+  {
+   "id": "tyre",
+   "kind": "props",
+   "name": "إطار",
+   "file": "props/tyre.glb",
+   "dynamic": 25,
+   "credit": {
+    "title": "Poly Haven",
+    "author": "Poly Haven",
+    "license": "CC0",
+    "url": "https://polyhaven.com"
+   },
+   "bytes": 131672
+  },
+  {
+   "id": "burnt_car",
+   "kind": "props",
+   "name": "سيارة محترقة",
+   "file": "props/burnt_car.glb",
+   "credit": {
+    "title": "Destroyed Ford Crown Vic",
+    "author": "alexdelker",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/destroyed-ford-crown-vic-1506140c97654d759cc4c60c20d1d2a8"
+   },
+   "bytes": 963628
+  },
+  {
+   "id": "boulder",
+   "kind": "props",
+   "name": "صخرة كبيرة",
+   "file": "props/boulder.glb",
+   "credit": {
+    "title": "Poly Haven",
+    "author": "Poly Haven",
+    "license": "CC0",
+    "url": "https://polyhaven.com"
+   },
+   "bytes": 592576
+  },
+  {
+   "id": "rocks",
+   "kind": "props",
+   "name": "مجموعة صخور",
+   "file": "props/rocks.glb",
+   "credit": {
+    "title": "Poly Haven",
+    "author": "Poly Haven",
+    "license": "CC0",
+    "url": "https://polyhaven.com"
+   },
+   "bytes": 185688
+  },
+  {
+   "id": "tree",
+   "kind": "props",
+   "name": "شجرة",
+   "file": "props/tree.glb",
+   "foliage": true,
+   "credit": {
+    "title": "Poly Haven",
+    "author": "Poly Haven",
+    "license": "CC0",
+    "url": "https://polyhaven.com"
+   },
+   "bytes": 1358472
+  },
+  {
+   "id": "bush",
+   "kind": "props",
+   "name": "شجيرة صحراوية",
+   "file": "props/bush.glb",
+   "foliage": true,
+   "credit": {
+    "title": "Poly Haven",
+    "author": "Poly Haven",
+    "license": "CC0",
+    "url": "https://polyhaven.com"
+   },
+   "bytes": 571160
+  },
+  {
+   "id": "date_palm",
+   "kind": "props",
+   "name": "نخلة",
+   "file": "props/date_palm.glb",
+   "foliage": true,
+   "credit": {
+    "title": "Date Palm",
+    "author": "evolveduk",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/date-palm-11acf710e6c149daa8d6fb8cdc5d087f"
+   },
+   "bytes": 165776
+  }
+ ]
+}
