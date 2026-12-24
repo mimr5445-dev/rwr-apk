@@ -18,8 +18,8 @@ function read(list) {
   const out = [];
   for (const r of list) {
     if (r.draft || r.prerelease) continue; const t = /^v([\d.]+)-build\.(\d+)/.exec(r.tag_name), apk = r.assets.find((a) => a.name.endsWith('.apk')); if (!t || !apk) continue;
-    const own = sections(r.body), patches = {}; for (const a of r.assets) { const p = /^update-(\d+)-to-\d+\.patch$/.exec(a.name); if (p) patches[p[1]] = file(a); }
-    out.push({ tag: r.tag_name, version: t[1], code: +t[2], at: r.published_at, page: r.html_url, apk: file(apk), patches, notes: own.length ? own : sections(bundled[t[1]]) });
+    const own = sections(r.body), patches = {}, back = {}; for (const a of r.assets) { const p = /^(update|return)-(\d+)-to-(\d+)\.patch$/.exec(a.name); if (p) (p[1] === 'update' ? (patches[p[2]] = file(a)) : (back[p[3]] = file(a))); }
+    out.push({ tag: r.tag_name, version: t[1], code: +t[2], at: r.published_at, page: r.html_url, apk: file(apk), patches, back, notes: own.length ? own : sections(bundled[t[1]]) });
   }
   return out.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
@@ -33,7 +33,7 @@ class Updates {
   }
   get info() { return this.host ? JSON.parse(this.host.appInfo()) : { code: 0, name: '', canInstall: false }; }
   get auto() { return mem.get('auto') !== false; } set auto(v) { mem.set('auto', v); }
-  get newest() { const c = this.info.code; return c ? this.list.reduce((m, r) => (r.code > (m?.code ?? c) ? r : m), null) : null; }
+  get newest() { const i = this.info, c = Math.max(i.code, i.installed || 0); return c ? this.list.reduce((m, r) => (r.code > (m?.code ?? c) ? r : m), null) : null; }
   on(f) { this.#subs.add(f); return () => this.#subs.delete(f); }
   tell(what) { for (const f of this.#subs) f(what); }
 
@@ -56,14 +56,20 @@ class Updates {
   /** The first start after an update. */
   justUpdated() { const { code, name } = this.info, was = mem.get('code'); if (code) mem.set('code', code); return was && code > was ? name : null; }
 
-  /** What pressing the button of a release would fetch. */
-  plan(r) { const c = this.info.code, over = !!this.host && c > LAST_UNSIGNED && r.code > c, patch = over && r.patches[c]; return { over, patch: !!patch, file: patch || r.apk }; }
-  get running() { return this.job && !['error', 'cancelled', 'saved', 'permission'].includes(this.job.state); }
+  /** The earlier release in use inside the installed app, if any. */
+  get visiting() { const i = this.info; return !!i.installed && i.installed !== i.code; }
+  /** What pressing the button of a release would fetch. here: it opens inside the installed app instead of being installed. */
+  plan(r) {
+    const { code: c, installed: n = c, canOpen } = this.info; if (this.host && canOpen && r.code === n && c !== n) return { over: false, here: true, patch: false, file: null };
+    if (this.host && canOpen && r.code < n && r.code !== c && r.code > LAST_UNSIGNED) { const patch = r.code > c ? r.patches[c] : this.list.find((x) => x.code === n)?.back[r.code]; return { over: false, here: true, patch: !!patch, file: patch || r.apk }; }
+    const over = !!this.host && c > LAST_UNSIGNED && r.code > c, patch = over && r.patches[c]; return { over, here: false, patch: !!patch, file: patch || r.apk };
+  }
+  get running() { return this.job && !['error', 'cancelled', 'saved', 'opened', 'permission'].includes(this.job.state); }
   start(r, save) {
-    if (this.running) return; const p = this.plan(r); if (save) { p.over = p.patch = false; p.file = r.apk; }
-    this.job = { r, save: !p.over, patch: p.patch, state: 'download', done: 0, total: p.file.size }; this.tell('job');
+    if (this.running) return; const p = this.plan(r); if (save) { p.over = p.patch = p.here = false; p.file = r.apk; } if (p.here && !p.file) { this.job = { r, here: true, state: 'prepare', done: 1, total: 1 }; this.tell('job'); this.host.openInstalled(); return; }
+    this.job = { r, save: !p.over && !p.here, here: p.here, patch: p.patch, state: 'download', done: 0, total: p.file.size }; this.tell('job');
     const { url, size, sha256 } = p.file; if (!sha256) { this.#event({ state: 'error', kind: 'damaged' }); return; }
-    if (p.over) this.host.update(JSON.stringify({ url, size, sha256, patch: p.patch, apkSha256: r.apk.sha256 }));
+    if (p.over || p.here) this.host[p.here ? 'openVersion' : 'update'](JSON.stringify({ url, size, sha256, patch: p.patch, apkSha256: r.apk.sha256 }));
     else this.host.saveApk(JSON.stringify({ url, size, sha256, name: `scenario-studio-v${r.version}-build.${r.code}.apk` }));
   }
   cancel() { this.host.cancelUpdate(); }

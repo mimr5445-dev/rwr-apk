@@ -33,4 +33,8 @@
     <string name="label_yaml_editor">محرر السيناريو (YAML)</string>
     <string name="label_run_code">تشغيل الكود</string>
     <string name="label_save">حفظ</string>
+    <string name="run_film_code">تشغيل كود فيلم</string>
+    <string name="latest_release">أحدث إصدار</string>
+    <string name="latest_release_long">العودة إلى الإصدار المثبّت</string>
+    <string name="earlier_release">يعمل الاستوديو الآن بالإصدار %1$s</string>
 </resources>

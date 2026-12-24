@@ -29,12 +29,15 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.Toast
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import androidx.annotation.RequiresApi
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.io.OutputStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
@@ -47,6 +50,8 @@ class StudioActivity : Activity() {
     private lateinit var root: FrameLayout
     private var web: WebView? = null
     private lateinit var updater: Updater
+    private lateinit var versions: Versions
+    @Volatile private var shared: String? = null
     private var pendingFiles: ValueCallback<Array<Uri>>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -68,8 +73,59 @@ class StudioActivity : Activity() {
                 OnBackInvokedCallback { goBack() },
             )
         }
-        updater = Updater(this) { event -> runOnUiThread { web?.evaluateJavascript("window.onAppUpdate && window.onAppUpdate($event)", null) } }
+        versions = Versions(this)
+        updater = Updater(this, versions, { event -> runOnUiThread { web?.evaluateJavascript("window.onAppUpdate && window.onAppUpdate($event)", null) } }, { runOnUiThread { reopenStudio() } })
+        if (savedInstanceState == null) receive(intent)
         openStudio()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val old = versions.code
+        receive(intent)
+        if (old != versions.code) reopenStudio()
+    }
+
+    /** The launcher shortcut that leaves an earlier release, and film code sent here from another app. */
+    private fun receive(intent: Intent?) {
+        when (intent?.action) {
+            ACTION_LATEST -> versions.forget()
+            Intent.ACTION_SEND, Intent.ACTION_VIEW -> {
+                val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+                @Suppress("DEPRECATION")
+                val uri = intent.data ?: intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+                if (uri == null) offer(text) else if (uri.scheme == "content") Thread {
+                    offer(runCatching { contentResolver.openInputStream(uri)?.use { read(it) } }.onFailure { Log.e(TAG, "shared file", it) }.getOrNull() ?: text)
+                }.start()
+            }
+        }
+    }
+
+    private fun read(input: InputStream): String? {
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(64 * 1024)
+        while (true) {
+            val n = input.read(buffer)
+            if (n < 0) return out.toString("UTF-8")
+            out.write(buffer, 0, n)
+            if (out.size() > MAX_SHARED) return null
+        }
+    }
+
+    private fun offer(text: String?) {
+        if (text.isNullOrBlank()) return
+        shared = text
+        runOnUiThread { web?.evaluateJavascript("window.onShared && window.onShared()", null) }
+    }
+
+    /** After another release was chosen. The page has saved its film by then. */
+    private fun reopenStudio() {
+        if (isDestroyed) return
+        web?.let { root.removeView(it); it.destroy() }
+        web = null
+        openStudio()
+        if (versions.code > 0) Toast.makeText(this, getString(R.string.earlier_release, versions.name), Toast.LENGTH_LONG).show()
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -178,7 +234,7 @@ class StudioActivity : Activity() {
                 val headers = mapOf("Cache-Control" to "no-cache", "Access-Control-Allow-Origin" to ORIGIN)
                 val type = mimeOf(path)
                 val charset = if (type.startsWith("text/") || type == "application/json") "utf-8" else null
-                WebResourceResponse(type, charset, 200, "OK", headers, assets.open("studio3d/$path"))
+                WebResourceResponse(type, charset, 200, "OK", headers, versions.open(path))
             } catch (e: IOException) {
                 notFound()
             }
@@ -300,6 +356,17 @@ class StudioActivity : Activity() {
         @JavascriptInterface
         fun update(job: String) = updater.update(JSONObject(job))
 
+        /** Uses an earlier release inside this app. */
+        @JavascriptInterface
+        fun openVersion(job: String) = updater.openVersion(JSONObject(job))
+
+        @JavascriptInterface
+        fun openInstalled() = updater.openInstalled()
+
+        /** Film code sent from another app, once; empty when there is none. */
+        @JavascriptInterface
+        fun takeShared(): String = shared.orEmpty().also { shared = null }
+
         @JavascriptInterface
         fun cancelUpdate() = updater.cancel()
 
@@ -356,6 +423,8 @@ class StudioActivity : Activity() {
 
     private companion object {
         const val TAG = "ScenarioStudio"
+        const val ACTION_LATEST = "com.example.LATEST"
+        const val MAX_SHARED = 40_000_000
         const val HOST = "appassets.androidplatform.net" // reserved by Google for content served from inside an app
         const val ORIGIN = "https://$HOST"
         const val PICK_FILES = 41

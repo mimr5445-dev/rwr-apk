@@ -31,9 +31,10 @@ import java.util.zip.GZIPInputStream
  * of the new APK that differ from the installed one. The rebuilt APK is byte for byte the published file, so Android
  * checks its signature as usual and installs it over the app, keeping the user's films.
  *
- * @param emit receives {state, ...} for the page: download, prepare, install, permission, saved, cancelled, error
+ * @param emit receives {state, ...} for the page: download, prepare, install, permission, saved, opened, cancelled, error
+ * @param reopen starts the studio again after another release was chosen
  */
-class Updater(private val activity: Activity, private val emit: (JSONObject) -> Unit) {
+class Updater(private val activity: Activity, private val versions: Versions, private val emit: (JSONObject) -> Unit, private val reopen: () -> Unit) {
     private val worker = Executors.newSingleThreadExecutor()
     private val folder = File(activity.cacheDir, "updates")
     @Volatile private var cancelled = false
@@ -61,10 +62,11 @@ class Updater(private val activity: Activity, private val emit: (JSONObject) -> 
     }
 
     fun info(): JSONObject {
-        val own = activity.packageManager.getPackageInfo(activity.packageName, 0)
-        @Suppress("DEPRECATION")
-        val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) own.longVersionCode else own.versionCode.toLong()
-        return JSONObject().put("code", code).put("name", own.versionName).put("canInstall", canInstall()).put("busy", busy)
+        // While an earlier release is in use its page sees itself as the installed one, and so offers the way forward.
+        val own = versions.installed
+        val old = versions.code
+        return JSONObject().put("code", if (old > 0) old else Versions.codeOf(own)).put("name", if (old > 0) versions.name else own.versionName)
+            .put("installed", Versions.codeOf(own)).put("installedName", own.versionName).put("canOpen", true).put("canInstall", canInstall()).put("busy", busy)
     }
 
     /**
@@ -105,6 +107,18 @@ class Updater(private val activity: Activity, private val emit: (JSONObject) -> 
 
     /** @param job {url, size, sha256} of the file to download, and patch: true with apkSha256 when it is a patch */
     fun update(job: JSONObject) = run {
+        // Pages of earlier releases know only this way forward: to the installed release nothing has to be fetched.
+        val target = buildOf(job.getString("url"))
+        val installed = Versions.codeOf(versions.installed)
+        if (target == installed) {
+            versions.forget()
+            opened()
+            return@run
+        }
+        if (target < installed) {
+            visit(job, target)
+            return@run
+        }
         if (!canInstall()) {
             state("permission")
             return@run
@@ -112,9 +126,44 @@ class Updater(private val activity: Activity, private val emit: (JSONObject) -> 
         val patch = job.optBoolean("patch")
         val file = download(job, if (patch) "patch" else "apk")
         state("prepare")
-        val apk = if (patch) File(folder, "new.apk").also { rebuild(File(activity.applicationInfo.sourceDir), file, it) } else file
+        val apk = if (patch) File(folder, "new.apk").also { rebuild(base(file), file, it) } else file
         if (patch) check(sha256(apk) == job.getString("apkSha256")) { "rebuilt APK does not match" }
         install(apk)
+    }
+
+    /** Uses an earlier release inside this app; the job is the same as for update. */
+    fun openVersion(job: JSONObject) = run { visit(job, buildOf(job.getString("url"))) }
+
+    /** Leaves the earlier release. */
+    fun openInstalled() = run {
+        versions.forget()
+        opened()
+    }
+
+    private fun visit(job: JSONObject, target: Long) {
+        check(target in FIRST_SIGNED until Versions.codeOf(versions.installed)) { "build $target cannot be opened here" }
+        val patch = job.optBoolean("patch")
+        val file = download(job, if (patch) "patch" else "apk")
+        state("prepare")
+        val apk = if (patch) File(folder, "old.apk").also { rebuild(base(file), file, it) } else file
+        check(sha256(apk) == job.getString("apkSha256").lowercase()) { "APK does not match" }
+        versions.use(apk, target)
+        folder.deleteRecursively()
+        opened()
+    }
+
+    private fun opened() {
+        state("opened")
+        reopen()
+    }
+
+    /** The APK a patch starts from: that of the earlier release in use, or the installed one. */
+    private fun base(patch: File): File {
+        val installed = File(activity.applicationInfo.sourceDir)
+        val visited = versions.apk ?: return installed
+        val head = DataInputStream(patch.inputStream()).use { s -> ByteArray(52).also(s::readFully) }
+        val hash = head.copyOfRange(20, 52).joinToString("") { "%02x".format(it) }
+        return if (sha256(visited) == hash) visited else installed
     }
 
     /** Stores a full APK in the user's Download folder. */
@@ -271,7 +320,11 @@ class Updater(private val activity: Activity, private val emit: (JSONObject) -> 
         private const val ACTION_STATUS = "com.example.UPDATE_STATUS"
         private const val SOURCE = "https://github.com/mimr5445-dev/rwr-apk/releases/download/"
         private const val LIST = "https://github.com/mimr5445-dev/rwr-apk/releases/latest/download/releases.json"
+        private const val FIRST_SIGNED = 15L // earlier builds had throw-away keys
         private const val MAX_SIZE = 1L shl 30
+
+        /** The build a release file leads to. A patch names it itself: those for going back belong to the newer release. */
+        fun buildOf(url: String) = (Regex("-to-(\\d+)\\.patch$").find(url) ?: Regex("-build\\.(\\d+)/").find(url))?.groupValues?.get(1)?.toLong() ?: throw IllegalArgumentException("unexpected address")
 
         fun sha256(file: File): String {
             val digest = MessageDigest.getInstance("SHA-256")

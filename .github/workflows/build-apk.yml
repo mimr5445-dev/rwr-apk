@@ -1,7 +1,7 @@
 name: Build APK
 
 # Builds the app with the permanent key, opens it on an Android emulator, publishes it as a test release, updates the
-# previous release to it on the emulator, and only then makes it the release everybody is offered.
+# previous release to it on the emulator and goes back to it, and only then makes it the release everybody is offered.
 # A version is published once: raise versionName and add release-notes/<version>.md for the next one.
 on:
   workflow_dispatch:
@@ -106,7 +106,7 @@ jobs:
           "$BT/aapt2" dump badging "$APK" | grep -q "versionCode='${{ github.run_number }}'"
           mkdir -p out && cp "$APK" "out/scenario-studio-v${{ steps.plan.outputs.version }}.apk"
 
-      # What each of the last releases has to download to become this one.
+      # What each of the last releases has to download to become this one, and this one to go back to it.
       - name: Make the small updates
         id: patches
         if: steps.plan.outputs.publish == 'true'
@@ -119,6 +119,7 @@ jobs:
           while read -r code tag; do
             rm -rf old && gh release download "$tag" --pattern '*.apk' --dir old < /dev/null
             node studio3d/tools/apk-patch.mjs make old/*.apk out/*.apk "out/update-$code-to-$N.patch"
+            node studio3d/tools/apk-patch.mjs make out/*.apk old/*.apk "out/return-$N-to-$code.patch"
           done < from.txt
           echo "previous=$(head -n 1 from.txt | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
           echo "::notice title=sizes::$(cd out && stat -c '%n %s' * | tr '\n' ';')"
@@ -219,6 +220,7 @@ jobs:
         run: |
           gh release download "${{ needs.build.outputs.previous }}" --pattern '*.apk' --dir old
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/v${{ needs.build.outputs.version }}-build.${{ github.run_number }}" > new.json
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/${{ needs.build.outputs.previous }}" > old.json
       - *kvm
       - name: Emulator
         uses: reactivecircus/android-emulator-runner@v2
@@ -231,7 +233,7 @@ jobs:
           heap-size: 512M
           disk-size: 6G
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: node studio3d/tools/update-test.mjs old new.json ${{ github.run_number }}
+          script: node studio3d/tools/update-test.mjs old new.json ${{ github.run_number }} old.json
       - *report
 
   publish:
