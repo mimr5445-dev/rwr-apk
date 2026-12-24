@@ -15,6 +15,7 @@ await step('back key closes the panel', async () => { sh('adb shell input keyeve
 await step('globe', async () => { const ok = await click('الموقع'); await sleep(15000); shot('5-globe'); sh('adb shell input keyevent 4'); await sleep(3000); return ok; });
 await step('lab', async () => { const ok = await click('المختبر'); await until(() => ev(`!!document.querySelector('.full.lab')`), 60000); await sleep(25000); shot('6-lab'); sh('adb shell input keyevent 4'); await sleep(3000); return { ok, stillOpen: await ev(`!!document.querySelector('.full.lab')`) }; });
 await step('updates', async () => { const ok = await click('الإعدادات والتحديثات'); await until(() => ev(`document.querySelectorAll('.rel').length>0`), 40000); await sleep(2500); shot('6b-updates'); const r = await ev(`[StudioHost.appInfo(),document.querySelector('.now').innerText.replace(/\\s+/g,' '),document.querySelectorAll('.rel').length].join(' | ')`); sh('adb shell input keyevent 4'); await sleep(3000); return { ok, r }; });
+let classic = true;
 await step('export', async () => {
   await ev(`new MutationObserver(()=>{const m=/(حُفظ الفيلم|توقف التصدير)[^\\n]{0,80}/.exec(document.body.textContent);if(m)window.__said??=m[0]}).observe(document.body,{childList:true,subtree:true,characterData:true})`);
   await ev(`studio.edit(p=>{p.duration=0.5},{level:'act'})`); await sleep(5000); await click('تصدير'); await sleep(2000);
@@ -23,4 +24,5 @@ await step('export', async () => {
   return `${done} ${sh('adb shell ls -l /sdcard/Movies/ScenarioStudio').replace(/\n/g, ' ')}`;
 });
 sh('adb shell "cp /sdcard/Movies/ScenarioStudio/*.mp4 /data/local/tmp/film.mp4"'); sh('adb pull /data/local/tmp/film.mp4 shots/film.mp4');
-const alive = !!sh(`adb shell pidof ${pkg}`), page = await ev(`!!window.studio`, 60000).catch(() => false); say('alive', alive, page); process.exit(alive && page ? 0 : 1);
+await step('earlier 2D simulator', async () => { await ev(`StudioHost.openClassic()`); await sleep(9000); shot('8-classic'); const top = /MainActivity/.test(sh('adb shell dumpsys activity activities | grep -m1 topResumedActivity')); sh('adb shell input keyevent 4'); await sleep(3000); if (!top) { classic = false; throw new Error('it closed'); } return top; });
+const alive = classic && !!sh(`adb shell pidof ${pkg}`), page = await ev(`!!window.studio`, 60000).catch(() => false); say('alive', alive, page); process.exit(alive && page ? 0 : 1);

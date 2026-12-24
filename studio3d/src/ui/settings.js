@@ -45,5 +45,6 @@ export function openSettings(S) {
 /** After the studio is open: say that an update was installed, or that one is available. */
 export async function greet(S) {
   const v = U.justUpdated(); if (v) toast(`تم التحديث إلى الإصدار ${v}`);
+  const w = U.resume(); if (w) { openSettings(S); U.start(w); return; }
   const n = await U.checkSoon(); if (n) { S.topBar(); toast(`يتوفر الإصدار ${n.version}. افتح الإعدادات لتنزيله.`); }
 }

@@ -29,7 +29,7 @@ class Updates {
   list = read(mem.get('releases') || []); error = null; loading = false; job = null; #subs = new Set(); #wanted = null; #got = null;
   constructor() {
     window.onAppUpdate = (e) => this.#event(e); window.onAppReleases = (t) => this.#got?.(t);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && this.#wanted && this.info.canInstall) { const w = this.#wanted; this.#wanted = null; this.start(w.r, w.save); } });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && this.#wanted && this.info.canInstall) { const w = this.#wanted; this.#wanted = null; mem.set('wanted', null); this.start(w.r, w.save); } });
   }
   get info() { return this.host ? JSON.parse(this.host.appInfo()) : { code: 0, name: '', canInstall: false }; }
   get auto() { return mem.get('auto') !== false; } set auto(v) { mem.set('auto', v); }
@@ -67,7 +67,10 @@ class Updates {
     else this.host.saveApk(JSON.stringify({ url, size, sha256, name: `scenario-studio-v${r.version}-build.${r.code}.apk` }));
   }
   cancel() { this.host.cancelUpdate(); }
-  allow() { this.#wanted = this.job; this.host.allowUpdates(); }
+  /** Android 11+ closes the app when the owner allows it to install, so remember what was asked for. */
+  allow() { this.#wanted = this.job; mem.set('wanted', { tag: this.job.r.tag, at: Date.now() }); this.host.allowUpdates(); }
+  /** After such a restart: the release to go on with. */
+  resume() { const w = mem.get('wanted'); mem.set('wanted', null); return w && Date.now() - w.at < 600e3 && this.info.canInstall ? this.list.find((r) => r.tag === w.tag && r.code > this.info.code) : null; }
   #event(e) { if (!this.job) return; const was = this.job.state; Object.assign(this.job, e); if (e.state === 'prepare') this.job.done = this.job.total; this.tell(was === e.state ? 'progress' : 'job'); }
 }
 export const updates = new Updates();

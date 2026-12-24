@@ -11,6 +11,7 @@ export default defineConfig({
     assetsDir: 'app',
     target: 'es2022',
     chunkSizeWarningLimit: 6000,
-    rollupOptions: { output: { entryFileNames: 'app/[name].js', chunkFileNames: 'app/[name].js', assetFileNames: 'app/[name][extname]' } },
+    // Engines rarely change: in their own files they are not part of every update.
+    rollupOptions: { output: { manualChunks: (id) => (/node_modules\/jolt-physics\//.test(id) ? 'physics' : /node_modules\/mediabunny\//.test(id) ? 'video' : /node_modules\/three\/(build|src)\//.test(id) ? 'three' : undefined), entryFileNames: 'app/[name].js', chunkFileNames: 'app/[name].js', assetFileNames: 'app/[name][extname]' } },
   },
 });
