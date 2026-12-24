@@ -1,0 +1,138 @@
+name: Build APK
+
+# Copy to .github/workflows/build-apk.yml and edit the four values under env, plus the branch and paths.
+# Builds the app, uses it on an Android emulator, and publishes a release only if it really works.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]        # add the working branch here if the workflow is not on the default branch yet
+    paths: ["app/**", "gradle/**", "*.gradle.kts", "gradle.properties", ".github/workflows/build-apk.yml"]
+
+env:
+  APP_NAME: my-studio                                # file name of the APK
+  GRADLE_FILE: app/build.gradle.kts                  # where versionName is written
+  KEYSTORE: /home/runner/.android/debug.keystore     # or the storeFile named in GRADLE_FILE
+  TEST_DIR: tools/smoke                              # holds smoke.sh, smoke.mjs and smoke.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.apk.outputs.version }}
+      sha256: ${{ steps.apk.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17", cache: gradle }
+
+      # The runner image already has the Android SDK; only the platform is added.
+      - name: Install Android SDK 36
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n 1)"
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0" > /dev/null
+
+      # Android installs an update only over an app signed with the same key. The cache is dropped after about a week
+      # without use; for a permanent key the owner stores one, base64 encoded, as the secret DEBUG_KEYSTORE_B64.
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.KEYSTORE }}
+          key: debug-keystore-v1
+      - name: Signing key
+        env:
+          STORED: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: |
+          mkdir -p "$(dirname "$KEYSTORE")"
+          if [ -n "$STORED" ]; then echo "$STORED" | base64 -d > "$KEYSTORE"; fi
+          [ -f "$KEYSTORE" ] || keytool -genkeypair -keystore "$KEYSTORE" -alias androiddebugkey \
+            -keypass android -storepass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Build
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon 2>&1 | tee build.log && exit 0
+          # Annotations can be read through the API even where log downloads are blocked.
+          grep -E "^e: |error:|FAILURE:|What went wrong|AAPT:|Could not|Execution failed" build.log | head -n 9 | while IFS= read -r l; do echo "::error::${l//%/%25}"; done
+          exit 1
+
+      - name: Collect
+        id: apk
+        run: |
+          set -euo pipefail
+          V="$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' "$GRADLE_FILE" | head -n 1)"
+          mkdir -p out-apk && cp app/build/outputs/apk/debug/app-debug.apk "out-apk/$APP_NAME-v$V.apk"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "sha256=$(sha256sum out-apk/*.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: out-apk/*.apk, if-no-files-found: error }
+
+  smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      contents: write # stores the screenshots as Git blobs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: out-apk }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 6144M
+          heap-size: 512M
+          disk-size: 6G
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash "$TEST_DIR/smoke.sh" out-apk/*.apk "$TEST_DIR/smoke.json"
+      # Screenshots become unreferenced Git blobs: gh api repos/OWNER/REPO/git/blobs/SHA --jq .content | base64 -d > shot.png
+      - name: Report
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p shots; touch shots/report.txt /tmp/list.txt
+          for f in shots/*; do
+            [ -s "$f" ] || continue
+            base64 -w0 "$f" | jq -Rs '{encoding:"base64",content:.}' > /tmp/blob.json
+            echo "$(basename "$f") $(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)" >> /tmp/list.txt
+          done
+          echo "::notice title=files::$(tr '\n' ';' < /tmp/list.txt)"
+          echo "::notice title=report::$(head -c 3500 shots/report.txt | sed 's/%/%25/g' | awk '{printf "%s%%0A",$0}')"
+
+  publish:
+    needs: [build, smoke]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: out-apk }
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.build.outputs.version }}
+          SHA256: ${{ needs.build.outputs.sha256 }}
+          TAG: v${{ needs.build.outputs.version }}-build.${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          { cat .github/release-notes.md 2>/dev/null || true; printf '\n---\nSHA-256: `%s`\n' "$SHA256"; } > notes.md
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "$APP_NAME $V (build ${{ github.run_number }})" --notes-file notes.md out-apk/*.apk
