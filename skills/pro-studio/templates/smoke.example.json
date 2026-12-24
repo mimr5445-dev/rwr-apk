@@ -1,0 +1,17 @@
+{
+  "package": "com.example.mystudio",
+  "activity": "com.example.WebHostActivity",
+  "logTag": "Studio",
+  "ready": "!!window.studio && !document.getElementById('boot')",
+  "readyTimeout": 480,
+  "back": "window.studioBack()",
+  "steps": [
+    { "name": "main screen", "required": true, "do": [{ "wait": 8 }, { "shot": "1-main" }] },
+    { "name": "library opens and back closes it", "required": true, "do": [
+      { "click": "Add" }, { "until": { "js": "!!document.querySelector('[role=dialog]')", "timeout": 60 } }, { "wait": 5 }, { "shot": "2-library" },
+      { "back": true }, { "until": { "js": "!document.querySelector('[role=dialog]')", "timeout": 30 } }] },
+    { "name": "video encoders", "do": [
+      { "eval": "(async()=>{if(!window.VideoEncoder)return 'none';const o=[];for(const codec of ['avc1.640028','avc1.42e01f','vp09.00.40.08'])o.push(codec+' '+(await VideoEncoder.isConfigSupported({codec,width:1280,height:720,bitrate:6e6,framerate:24}).then(r=>r.supported,()=>'error')));return o.join(', ')})()" }] },
+    { "name": "files on the phone", "do": [{ "adb": "shell ls -l /sdcard/Movies" }] }
+  ]
+}
