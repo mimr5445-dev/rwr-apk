@@ -471,7 +471,7 @@
    "bytes": 604612
   },
   {
-   "id": "su57",
+   "id": "su57","tone":0.26,
    "kind": "aircraft",
    "name": "مقاتلة Su-57",
    "file": "aircraft/su57.glb",
@@ -488,7 +488,7 @@
    "bytes": 365444
   },
   {
-   "id": "ah1z",
+   "id": "ah1z","tone":1.25,
    "kind": "aircraft",
    "name": "مروحية AH-1Z فايبر",
    "file": "aircraft/ah1z.glb",
@@ -524,7 +524,7 @@
    "bytes": 547096
   },
   {
-   "id": "uh60",
+   "id": "uh60","tone":1.35,
    "kind": "aircraft",
    "name": "مروحية UH-60",
    "file": "aircraft/uh60.glb",

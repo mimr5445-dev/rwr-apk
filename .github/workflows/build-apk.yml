@@ -244,4 +244,13 @@ jobs:
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release edit "v${{ needs.build.outputs.version }}-build.${{ github.run_number }}" --repo "$GITHUB_REPOSITORY" --prerelease=false --latest
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ needs.build.outputs.version }}-build.${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          # The app reads this file from the newest release; GitHub's API has a low limit per address.
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq --arg tag "$TAG" '[.[] | if .tag_name == $tag then .prerelease = false else . end | select(.draft or .prerelease | not)
+            | {tag_name, draft, prerelease, body, published_at, html_url, assets: [.assets[] | select(.name != "releases.json") | {name, size, digest, browser_download_url}]}]' > releases.json
+          jq -e --arg tag "$TAG" 'any(.[]; .tag_name == $tag and all(.assets[]; .digest))' releases.json > /dev/null
+          gh release upload "$TAG" releases.json
+          gh release edit "$TAG" --prerelease=false --latest

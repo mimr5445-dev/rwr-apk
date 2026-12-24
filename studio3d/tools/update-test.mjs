@@ -10,7 +10,7 @@ const ev = await open(); if (!ev) fail('the previous release does not start');
 await ev(`studio.edit(p=>{p.name='يبقى بعد التحديث'},{level:'none'});studio.saveNow()`);
 // The release is not public yet, so give the page the list it will get once it is.
 const list = [{ ...rel, prerelease: false }];
-await ev(`(()=>{const f=window.fetch;window.fetch=(u,o)=>String(u).startsWith('https://api.github.com/')?Promise.resolve(new Response(${JSON.stringify(JSON.stringify(list))})):f(u,o)})()`);
+await ev(`(()=>{const f=window.fetch;window.fetch=(u,o)=>String(u).startsWith('https://api.github.com/')?Promise.resolve(new Response(${JSON.stringify(JSON.stringify(list))})):f(u,o);const g=window.onAppReleases;if(g)window.onAppReleases=()=>g(${JSON.stringify(JSON.stringify(list))})})()`);
 await click(ev, 'الإعدادات والتحديثات'); await sleep(4000); shot('1-available'); say('page', await ev(`document.querySelector('.rel').innerText.replace(/\\s+/g,' ').slice(0,300)`));
 await ev(`(()=>{window.__s=[];const f=window.onAppUpdate;window.onAppUpdate=e=>{const l=__s.at(-1);if(l?.state===e.state)Object.assign(l,e);else __s.push({...e});f(e)}})()`);
 if (!(await click(ev, 'تحديث'))) fail('no update button');

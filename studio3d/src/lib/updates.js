@@ -26,9 +26,9 @@ function read(list) {
 
 class Updates {
   host = window.StudioHost?.update ? window.StudioHost : null;
-  list = read(mem.get('releases') || []); error = null; loading = false; job = null; #subs = new Set(); #wanted = null;
+  list = read(mem.get('releases') || []); error = null; loading = false; job = null; #subs = new Set(); #wanted = null; #got = null;
   constructor() {
-    window.onAppUpdate = (e) => this.#event(e);
+    window.onAppUpdate = (e) => this.#event(e); window.onAppReleases = (t) => this.#got?.(t);
     document.addEventListener('visibilitychange', () => { if (!document.hidden && this.#wanted && this.info.canInstall) { const w = this.#wanted; this.#wanted = null; this.start(w.r, w.save); } });
   }
   get info() { return this.host ? JSON.parse(this.host.appInfo()) : { code: 0, name: '', canInstall: false }; }
@@ -37,11 +37,16 @@ class Updates {
   on(f) { this.#subs.add(f); return () => this.#subs.delete(f); }
   tell(what) { for (const f of this.#subs) f(what); }
 
+  /** The list as a file of the newest release, read by Android; null when it cannot be had. */
+  #file() { return this.host?.fetchReleases ? new Promise((ok) => { const t = setTimeout(() => ok(null), 35000); this.#got = (s) => { clearTimeout(t); try { const l = JSON.parse(s); ok(Array.isArray(l) && l.length ? l : null); } catch { ok(null); } }; this.host.fetchReleases(); }) : null; }
+  async #api() {
+    const r = await fetch(API, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store', signal: AbortSignal.timeout(25000) }); if (!r.ok) throw new Error(r.status === 403 || r.status === 429 ? 'طلبات كثيرة على الخادم. أعد المحاولة بعد قليل.' : `الخادم رد بالرمز ${r.status}.`);
+    return r.json();
+  }
   async check() {
     if (this.loading) return; this.loading = true; this.error = null; this.tell('list');
     try {
-      const r = await fetch(API, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store', signal: AbortSignal.timeout(25000) }); if (!r.ok) throw new Error(r.status === 403 || r.status === 429 ? 'طلبات كثيرة على الخادم. أعد المحاولة بعد قليل.' : `الخادم رد بالرمز ${r.status}.`);
-      const raw = (await r.json()).map(({ tag_name, draft, prerelease, body, published_at, html_url, assets }) => ({ tag_name, draft, prerelease, body, published_at, html_url, assets: assets.map(({ name, size, digest, browser_download_url }) => ({ name, size, digest, browser_download_url })) }));
+      const raw = ((await this.#file()) || (await this.#api())).map(({ tag_name, draft, prerelease, body, published_at, html_url, assets }) => ({ tag_name, draft, prerelease, body, published_at, html_url, assets: assets.map(({ name, size, digest, browser_download_url }) => ({ name, size, digest, browser_download_url })) }));
       this.list = read(raw); mem.set('releases', raw); mem.set('checked', Date.now());
     } catch (e) { this.error = e.name === 'TypeError' || e.name === 'TimeoutError' ? 'لا يوجد اتصال بالإنترنت.' : e.message; }
     this.loading = false; this.tell('list');

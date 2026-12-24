@@ -67,6 +67,25 @@ class Updater(private val activity: Activity, private val emit: (JSONObject) -> 
         return JSONObject().put("code", code).put("name", own.versionName).put("canInstall", canInstall()).put("busy", busy)
     }
 
+    /**
+     * The list of releases, or null. It is a file of the newest release: GitHub's API allows only a few requests per
+     * address, and mobile networks put many phones behind one. The page cannot read it itself (no CORS headers).
+     */
+    fun releases(done: (String?) -> Unit) = Thread {
+        val text = runCatching {
+            val c = URL(LIST).openConnection() as HttpURLConnection
+            c.connectTimeout = 15_000
+            c.readTimeout = 15_000
+            c.useCaches = false
+            try {
+                if (c.responseCode == HttpURLConnection.HTTP_OK) c.inputStream.use { it.readBytes().toString(Charsets.UTF_8) } else null
+            } finally {
+                c.disconnect()
+            }
+        }.getOrNull()
+        done(text)
+    }.start()
+
     private fun canInstall() = Build.VERSION.SDK_INT < Build.VERSION_CODES.O || activity.packageManager.canRequestPackageInstalls()
 
     /** Android asks the owner once to let this app install updates. Some versions restart the app when that is granted. */
@@ -251,6 +270,7 @@ class Updater(private val activity: Activity, private val emit: (JSONObject) -> 
         private const val TAG = "ScenarioStudio"
         private const val ACTION_STATUS = "com.example.UPDATE_STATUS"
         private const val SOURCE = "https://github.com/mimr5445-dev/rwr-apk/releases/download/"
+        private const val LIST = "https://github.com/mimr5445-dev/rwr-apk/releases/latest/download/releases.json"
         private const val MAX_SIZE = 1L shl 30
 
         fun sha256(file: File): String {

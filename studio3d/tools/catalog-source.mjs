@@ -44,10 +44,10 @@ export const items = [
   veh('fateh110', 'قاذف فاتح-110', 'fateh110_turret_hq', c('Fateh-110 launcher (derived)', 'vinish.dev', BY, 'https://vinish.dev/free-3d-models/'), { drive: 'wheeled', mass: 15000, speed: 18, weapon: 'ballistic', paint: true }),
 
   air('f15ex', 'مقاتلة F-15EX', 'f15ex_hq', c('F-15EX Eagle II - Game-Ready Jet', 'xFORTUNAx', BY, sf('ff701d5bbc1f483dbd6d46db3008c12f')), { drive: 'jet', mass: 20000, speed: 230, weapon: 'aam' }, { surf: false }),
-  air('su57', 'مقاتلة Su-57', 'su57_hq', c('Sukhoi Su-57 — 054', 'mgg8', 'CC0', sf('3b5c6ecdbc54480384411551457217a6')), { drive: 'jet', mass: 25000, speed: 230, weapon: 'aam' }, { surf: false }),
-  air('ah1z', 'مروحية AH-1Z فايبر', 'ah1z_hq', c('AH-1Z Viper Attack Helicopter', 'DevPoly3D', BY, sf('ah-1z-viper-attack-helicopter-military-gunship-5dcf02be61c44d6badfca44f71765958')), { drive: 'heli', mass: 8400, speed: 70, weapon: 'agm', paint: true }),
+  air('su57', 'مقاتلة Su-57', 'su57_hq', c('Sukhoi Su-57 — 054', 'mgg8', 'CC0', sf('3b5c6ecdbc54480384411551457217a6')), { drive: 'jet', mass: 25000, speed: 230, tone: 0.26, weapon: 'aam' }, { surf: false }),
+  air('ah1z', 'مروحية AH-1Z فايبر', 'ah1z_hq', c('AH-1Z Viper Attack Helicopter', 'DevPoly3D', BY, sf('ah-1z-viper-attack-helicopter-military-gunship-5dcf02be61c44d6badfca44f71765958')), { drive: 'heli', mass: 8400, speed: 70, tone: 1.25, weapon: 'agm', paint: true }),
   air('mi28', 'مروحية Mi-28N', 'mi28nm_hq', c('Mi-28N Havoc', 'Rukh3D', BY, sf('mi-28n-havoc-3e80c95bbadf46abbafba9d9a08afc68')), { drive: 'heli', mass: 11500, speed: 75, weapon: 'agm', paint: true }),
-  air('uh60', 'مروحية UH-60', 'utility_helicopter', c('Sikorsky UH-60 Black Hawk', 'helijah', BY, sf('ee81eb66006b4d8980d0cf9ff6304b69')), { drive: 'heli', mass: 9900, speed: 72, paint: true }),
+  air('uh60', 'مروحية UH-60', 'utility_helicopter', c('Sikorsky UH-60 Black Hawk', 'helijah', BY, sf('ee81eb66006b4d8980d0cf9ff6304b69')), { drive: 'heli', mass: 9900, speed: 72, tone: 1.35, paint: true }),
   air('mq9', 'مسيّرة MQ-9', 'mq9_reaper_hq', c('MQ-9 Reaper', 'Tyler V Howell', BY, sf('eff549610fee4f20904f7b388a3a0830')), { drive: 'prop', mass: 4700, speed: 80, weapon: 'agm', paint: true }),
   air('tb2', 'مسيّرة TB2', 'tb2_bayraktar_hq', c('Bayraktar TB2', 'Kellot', BY, sf('097dbe6815c24f31957c111cd922a7cd')), { drive: 'prop', mass: 700, speed: 60, weapon: 'agm', paint: true }),
   air('shahed', 'مسيّرة انقضاضية', 'geran2_hq', c('Iranian Shahed-136 military drone', 'Chenzoss', BY, sf('af8ac3d45ade494fb280c99922513ae2')), { drive: 'prop', mass: 200, speed: 50, weapon: 'kamikaze', paint: true }),

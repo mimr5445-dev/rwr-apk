@@ -290,6 +290,13 @@ class StudioActivity : Activity() {
         @JavascriptInterface
         fun appInfo(): String = updater.info().toString()
 
+        /** Answers through window.onAppReleases(text or null). */
+        @JavascriptInterface
+        fun fetchReleases() = updater.releases { text ->
+            val value = if (text == null) "null" else JSONObject.quote(text)
+            runOnUiThread { web?.evaluateJavascript("window.onAppReleases && window.onAppReleases($value)", null) }
+        }
+
         @JavascriptInterface
         fun update(job: String) = updater.update(JSONObject(job))
 
