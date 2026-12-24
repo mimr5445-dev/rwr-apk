@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A way out of an earlier release that does not depend on its page. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="latest"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/latest_release"
+        android:shortcutLongLabel="@string/latest_release_long">
+        <intent
+            android:action="com.example.LATEST"
+            android:targetPackage="com.aistudio.scenariostudio.rwxkmt"
+            android:targetClass="com.example.StudioActivity" />
+    </shortcut>
+</shortcuts>

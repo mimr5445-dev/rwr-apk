@@ -15,10 +15,18 @@ await step('back key closes the panel', async () => { sh('adb shell input keyeve
 await step('globe', async () => { const ok = await click('الموقع'); await sleep(15000); shot('5-globe'); sh('adb shell input keyevent 4'); await sleep(3000); return ok; });
 await step('lab', async () => { const ok = await click('المختبر'); await until(() => ev(`!!document.querySelector('.full.lab')`), 60000); await sleep(25000); shot('6-lab'); sh('adb shell input keyevent 4'); await sleep(3000); return { ok, stillOpen: await ev(`!!document.querySelector('.full.lab')`) }; });
 await step('updates', async () => { const ok = await click('الإعدادات والتحديثات'); await until(() => ev(`document.querySelectorAll('.rel').length>0`), 40000); await sleep(2500); shot('6b-updates'); const r = await ev(`[StudioHost.appInfo(),document.querySelector('.now').innerText.replace(/\\s+/g,' '),document.querySelectorAll('.rel').length].join(' | ')`); sh('adb shell input keyevent 4'); await sleep(3000); return { ok, r }; });
+await step('full screen', async () => { await click('ملء الشاشة'); await sleep(8000); shot('6c-full'); const r = await ev(`(()=>{const v=document.querySelector('.view').getBoundingClientRect();return [Math.round(v.width),innerWidth,Math.round(v.height),innerHeight].join(' ')})()`); sh('adb shell input keyevent 4'); await sleep(4000); const [w, W, h, H] = r.split(' ').map(Number); if (w !== W || h !== H || (await ev(`studio.wide`))) throw new Error('not the whole screen, or no way out: ' + r); return r; });
+await step('film from code', async () => {
+  await click('تشغيل وتصدير الكود'); await sleep(3000); await click('مثال'); await sleep(1000); shot('6d-code'); await click('تشغيل وبناء');
+  if (!(await until(() => ev(`studio.movie.scenes.length===2&&!studio.loading&&studio.playing`), 180000))) throw new Error('the film was not built: ' + (await ev(`document.querySelector('.rep')?.innerText||''`)));
+  await ev(`studio.pause();studio.scene(1).then(()=>{studio.setThrough(true);studio.seek(4.4)})`); await sleep(20000); shot('6e-film'); await click('تشغيل وتصدير الكود'); await sleep(2000); await click('تنزيل دليل المخرج'); await click('حفظ الفيلم كله'); await sleep(4000); sh('adb shell input keyevent 4');
+  return `${await ev(`studio.movie.name+' '+studio.total.toFixed(1)+'s'`)} ${sh('adb shell ls -l /sdcard/Download/ScenarioStudio').replace(/\n/g, ' ')}`;
+});
+await step('film sent from another app', async () => { sh(`adb shell am start -a android.intent.action.SEND -t text/plain -n ${pkg}/com.example.StudioActivity --es android.intent.extra.TEXT hello_code`); await sleep(5000); const r = await ev(`document.querySelector('.code textarea')?.value`); sh('adb shell input keyevent 4'); await sleep(3000); if (r !== 'hello_code') throw new Error('got ' + r); return r; });
 let classic = true;
 await step('export', async () => {
   await ev(`new MutationObserver(()=>{const m=/(حُفظ الفيلم|توقف التصدير)[^\\n]{0,80}/.exec(document.body.textContent);if(m)window.__said??=m[0]}).observe(document.body,{childList:true,subtree:true,characterData:true})`);
-  await ev(`studio.edit(p=>{p.duration=0.5},{level:'act'})`); await sleep(5000); await click('تصدير'); await sleep(2000);
+  await ev(`studio.edit(()=>{for(const p of studio.movie.scenes){p.duration=0.5;delete p.speed}},{level:'act'})`); await sleep(5000); await click('تصدير'); await sleep(2000);
   await ev(`(()=>{const s=document.querySelector('.sheet select');s.value=720;s.dispatchEvent(new Event('change'))})()`); await click('24 سينمائي'); await click('تصدير الفيديو');
   const done = await until(async () => { return ev(`window.__said`, 120000); }, 600000, 4000); shot('7-export');
   return `${done} ${sh('adb shell ls -l /sdcard/Movies/ScenarioStudio').replace(/\n/g, ' ')}`;

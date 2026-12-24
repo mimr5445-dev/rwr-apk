@@ -7,6 +7,8 @@ import { Phys, Ragdoll, ragdollPose, RAG_STRIDE, STEP, loadPhysics } from '../ph
 import { newPose, copyPose } from '../rig/rig.js';
 import { waveHeight } from '../world/terrain.js';
 import { FX } from '../fx/fx.js';
+import { Clock } from './clock.js';
+import { shotKeys } from './shots.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, G = 9.81;
 const v1 = new V(), v2 = new V(), v3 = new V(), q1 = new Q(), q2 = new Q(), eu = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -27,6 +29,7 @@ export const ORDNANCE = {
   bomb: { name: 'قنبلة', mode: 'bomb', kg: 220, sound: 'whistle', hit: 'boom_bomb', gap: 1, model: 'missile', len: 3 },
   atgm: { name: 'صاروخ مضاد للدروع', mode: 'missile', style: 'direct', speed: 200, kg: 7, size: 0.26, sound: 'rocket', hit: 'boom_medium', gap: 4, model: 'missile', len: 1.2, back: true },
   manpads: { name: 'صاروخ كتف مضاد للطائرات', mode: 'missile', style: 'sam', speed: 450, kg: 3, size: 0.24, sound: 'rocket', hit: 'boom_medium', gap: 4, model: 'missile', len: 1.5, air: true, back: true },
+  kamikaze: { name: 'انقضاض على الهدف', mode: 'ram', speed: 62, kg: 40, gap: 1, hit: 'boom_large' },
   grenade: { name: 'قنبلة يدوية', mode: 'lob', kg: 0.35, hit: 'grenade' },
   rifle: { name: 'بندقية', mode: 'bullet', v0: 880, power: 0.22, sound: 'rifle', recoil: 1, burst: 3 },
   ak: { name: 'كلاشنيكوف', mode: 'bullet', v0: 850, power: 0.24, sound: 'ak', recoil: 1.1, burst: 4 },
@@ -43,7 +46,7 @@ class ActorRT {
 export class Film {
   constructor({ scene, lib, terrain }) {
     this.scene = scene; this.lib = lib; this.terrain = terrain; this.rt = new Map(); this.fx = new FX(scene); this.root = new THREE.Group(); scene.add(this.root);
-    this.project = newProject(); this.events = []; this.audio = []; this.dyn = new Map(); this.sim = { i: 0, on: false }; this.missiles = []; this.t = 0; this.blasts = [];
+    this.project = newProject(); this.events = []; this.audio = []; this.dyn = new Map(); this.sim = { i: 0, on: false }; this.missiles = []; this.t = 0; this.blasts = []; this.clock = new Clock();
     this.ground = (x, z) => this.terrain.surface(x, z);
     this.ctx = { ground: this.ground, target: (a, t, o) => this.target(a, t, o), voice: null };
   }
@@ -72,27 +75,34 @@ export class Film {
         }).catch((e) => { r.error = String(e.message || e); }).finally(() => { r.loading = null; });
       }
       jobs.push(Promise.resolve(r.loading).then(async () => {
-        if (!r.unit) return;
+        if (!r.unit) return; if (r.type === 'machine') r.unit.object.scale.setScalar(r.def.scale || 1);
         if (r.type === 'soldier') { const w = r.def.weapon || ''; if (r.weapon !== w) { r.weapon = w; const wi = w && this.lib.item(w); const g = wi && await this.lib.model(w).catch(() => null); r.unit.setWeapon(g, wi); if (r.unit.weapon) this.root.add(r.unit.weapon); } }
         else if (r.paint !== r.def.paint) { r.paint = r.def.paint; r.unit.paint(r.def.paint || ''); }
       }));
     }
     for (const m of ['missile', 'tomahawk']) jobs.push(this.lib.model(m).then((g) => ((this.mm ??= {})[m] = g)).catch(() => {}));
-    await Promise.all(jobs); this.compile();
+    await Promise.all(jobs); this.#shots(); this.compile();
+  }
+
+  /** ready-made shots asked for by name become ordinary camera keys once the size of their subject is known */
+  #shots() {
+    const P = this.project; if (!P.cams.some((c) => c.shot)) return; const out = [], ks = [...P.cams].sort((a, b) => a.t - b.t);
+    ks.forEach((c, i) => { if (!c.shot) return void out.push(c); const r = this.rt.get(c.of), next = ks[i + 1], end = Math.min(c.t + (c.dur || (next ? next.t - c.t : P.duration - c.t)), P.duration, next ? next.t - 0.01 : Infinity); if (r?.unit) out.push(...shotKeys(c.shot, c.of, r, c.t, Math.max(end, c.t + 0.1), (o) => ({ id: uid('c'), ...o, ...(c.fov && { fov: c.fov }), ...(c.hand !== undefined && { hand: c.hand }), ...(c.roll && { roll: c.roll }) }))); });
+    P.cams = out;
   }
 
   // --- targets ------------------------------------------------------------------------------------------------------
   targetOf(spec, t, out) {
     if (!spec) return null;
     if (spec.a) { const r = this.rt.get(spec.a); if (!r || !r.track) return null; this.position(r, Math.min(t, r.dead), out); out.y += r.type === 'soldier' ? r.unit.char.height * 0.62 : r.it.kind === 'aircraft' ? 0 : Math.min(r.unit.center[1], 2.2); return out; }
-    if (spec.p) return out.fromArray(spec.p); return null;
+    if (spec.p) { out.fromArray(spec.p); if (spec.agl) out.y += this.ground(out.x, out.z); return out; } return null;
   }
   target(act, t, out) { return this.targetOf(act.target, act.type === 'fire' ? Math.max(t, Math.min(act.t, t)) : t, out); }
   position(r, t, out) { const T = r.track; out.set(at(T.x, t), at(T.y, t), at(T.z, t)); if (r.it.drive === 'ship') out.y += 0.5 * (waveHeight(out.x, out.z, t)); return out; }
 
   // --- compile: script -> tracks -> shots -> impacts -> effects, sound and physics cues ---------------------------------------------
   compile() {
-    const P = this.project, dur = P.duration + 6; this.events = []; this.audio = []; this.missiles.forEach((m) => m.obj?.removeFromParent()); this.missiles = []; this.blasts = []; this.fx.clear(); this.resetSim();
+    const P = this.project, dur = P.duration + 6; this.clock = new Clock(P.speed, P.duration); this.events = []; this.audio = []; this.missiles.forEach((m) => m.obj?.removeFromParent()); this.missiles = []; this.blasts = []; this.fx.clear(); this.resetSim();
     const dustCol = { sand: [0.74, 0.6, 0.42], temperate_grass: [0.42, 0.38, 0.28], temperate_mud: [0.4, 0.33, 0.25] }[P.place.ground] || [0.64, 0.54, 0.41]; this.dust = dustCol;
     const live = [...this.rt.values()].filter((r) => r.unit);
     for (const r of live) {
@@ -101,6 +111,7 @@ export class Film {
       r.track = bakeTrack(r.def, { drive: r.it.drive || '', half, terrain: this.terrain, duration: dur, sea: this.terrain.seaLevel });
       if (r.type === 'soldier') { r.unit.bake(r.def, r.track); r.unit.shots = r.shots; }
     }
+    for (const r of live) { r.gone = Infinity; if (r.it.kind === 'aircraft') this.#dive(r, dur); }
     for (const r of live) if (r.type === 'machine') this.#bakeAim(r);
     // queue of things that happen, resolved in time order so that casualties stop shooting
     const q = []; const push = (e) => { let i = q.length; while (i > 0 && q[i - 1].t > e.t) i--; q.splice(i, 0, e); };
@@ -108,7 +119,7 @@ export class Film {
       if (a.type === 'fire') this.#fire(r, a, push); else if (a.type === 'die') push({ t: a.t, k: 'die', r, f: a.force, act: a }); else if (a.type === 'destroy') push({ t: a.t, k: 'destroy', r, act: a });
       else if (a.type === 'throw') push({ t: a.t + 0.62 / (a.speed || 1), k: 'lob', r, a }); else if (a.type === 'talk' && a.sound) this.audio.push({ t: a.t, id: a.sound, r, g: 1, voice: true }); else if (a.type === 'sound') this.audio.push({ t: a.t, id: a.sound, r, g: a.gain ?? 1 });
     }
-    for (const e of P.events) if (e.type === 'explosion') push({ t: e.t, k: 'boom', p: new V(e.p[0], this.ground(e.p[0], e.p[2]) + (e.h || 0), e.p[2]), kg: e.kg || 10, by: null, snd: e.sound }); else if (e.type === 'sound') this.audio.push({ t: e.t, id: e.sound, g: e.gain ?? 1, flat: !e.p, p: e.p && new V(...e.p) });
+    for (const e of P.events) if (e.type === 'explosion') { const x = this.rt.get(e.a), q = x?.track ? this.position(x, e.t, new V()) : e.p && new V(...e.p); if (q) push({ t: e.t, k: 'boom', p: new V(q.x, x?.track ? q.y + (e.h || 0) : this.ground(q.x, q.z) + (e.h || 0), q.z), kg: e.kg || 10, by: null, snd: e.sound }); } else if (e.type === 'sound') { const x = this.rt.get(e.a); this.audio.push({ t: e.t, id: e.sound, g: e.gain ?? 1, flat: !e.p && !x?.track, p: e.p && new V(e.p[0], e.p[1] + (e.agl ? this.ground(e.p[0], e.p[2]) : 0), e.p[2]), r: x?.track ? x : undefined, cut: e.dur, loop: !!e.dur, rate: e.pitch }); }
     const E = this.fx.emitter(); let guard = 0;
     while (q.length && guard++ < 6000) { const e = q.shift(); if (e.t > dur) break; this['on_' + e.k]?.(e, push, E); }
     this.fx.commit(E);
@@ -128,7 +139,17 @@ export class Film {
   }
   #arcT(L, o) { return clamp(Math.sqrt(2 * L / G) * (o === ORDNANCE.mortar ? 1.35 : 0.92), 1.2, 30); }
 
+  /** One-way drones: from the moment of the attack the flight path leads into the target, wherever it will be by then. */
+  #dive(r, dur) {
+    const a = r.def.acts.filter((x) => x.type === 'fire' && (x.weapon || r.it.weapon) === 'kamikaze').sort((x, y) => x.t - y.t)[0]; r.ram = null; if (!a) return; const o = ORDNANCE.kamikaze, t = a.t, p = this.position(r, t, new V()), g = new V(), sp = Math.max(o.speed, (r.it.speed || 50) * 1.2) * (a.speed || 1); if (!this.targetOf(a.target, t, g)) return;
+    let T = 1; for (let i = 0; i < 5; i++) { this.targetOf(a.target, t + T, g); T = Math.max(p.distanceTo(g) / sp, 0.4); } const up = (x, y, z) => y - this.ground(x, z), mx = p.x + (g.x - p.x) * 0.55, mz = p.z + (g.z - p.z) * 0.55, my = p.y + (g.y - p.y) * 0.32;
+    const keys = [...r.def.keys].sort((x, y) => x.t - y.t).filter((k) => k.t < t - 0.2); keys.push({ t, x: p.x, z: p.z, y: up(p.x, p.y, p.z) }, { t: t + T * 0.55, x: mx, z: mz, y: up(mx, my, mz) }, { t: t + T, x: g.x, z: g.z, y: up(g.x, g.y, g.z) });
+    r.track = bakeTrack({ ...r.def, keys, rolling: true }, { drive: r.it.drive, half: r.unit.half.map((h) => h * (r.def.scale || 1)), terrain: this.terrain, duration: dur, sea: this.terrain.seaLevel }); r.ram = { t: t + T, p: g.clone(), kg: a.kg || o.kg, a };
+  }
+  on_ram(e, push) { const { r, t } = e; if (t >= r.dead) return; r.dead = r.gone = t; push({ t, k: 'boom', p: r.ram.p.clone(), kg: r.ram.kg, by: r, hit: r.ram.a.target?.a, snd: r.def.sounds?.impact || ORDNANCE.kamikaze.hit }); }
+
   #fire(r, a, push) {
+    if ((a.weapon || r.it?.weapon) === 'kamikaze') { if (r.ram?.a === a) push({ t: r.ram.t, k: 'ram', r }); return; }
     const w = r.type === 'soldier' ? r.unit.wi : null, key = a.weapon || (w ? w.shot : r.it.weapon) || (r.type === 'soldier' ? null : 'cannon'), o = ORDNANCE[key]; if (!o || (r.type === 'soldier' && !w)) return;
     const gap = w?.rpm ? 60 / w.rpm : o.gap, R = rng(hash(a.id)), n = clamp(a.count || (o.burst && a.dur ? 999 : 1), 1, 400), end = a.t + (a.dur || 1); let t = a.t, k = 0, b = 0;
     while (k < n && t <= end + 0.001 || k === 0) { push({ t, k: 'shot', r, a, o, key, n: k, seed: hash(a.id + k) }); k++; b++; if (o.burst && b >= o.burst && !w?.rpm) { t += gap * 4; b = 0; } else if (o.burst && w && b >= o.burst) { t += Math.max(gap, 0.28 + R() * 0.4); b = 0; } else t += gap; if (n < 999 && !a.dur && k >= n) break; }
@@ -264,7 +285,7 @@ export class Film {
   evaluate(t) {
     this.t = t;
     for (const r of this.rt.values()) {
-      if (!r.unit || !r.track) continue; const d = this.dyn.get(r.def.id), born = r.def.enter || 0; const vis = t >= born && !(r.def.exit && t > r.def.exit) && !r.def.hidden; r.unit.object.visible = vis; if (r.unit.weapon) r.unit.weapon.visible = vis;
+      if (!r.unit || !r.track) continue; const d = this.dyn.get(r.def.id), born = r.def.enter || 0; const vis = t >= born && !(r.def.exit && t > r.def.exit) && !r.def.hidden && t < r.gone; r.unit.object.visible = vis; if (r.unit.weapon) r.unit.weapon.visible = vis;
       if (!vis) continue; if (d && t >= d.t0 && d.n) this.#applyDyn(d, t); else { if (r.type === 'machine' && r.popped) this.#unpop(r); this.pose(r, Math.min(t, d ? d.t0 : Infinity)); }
     }
     for (const [id, d] of this.dyn) if (d.kind === 'prop' && d.n && t >= d.t0) { /* handled above */ }
@@ -342,18 +363,22 @@ export class Film {
     const K = this.project.cams; if (!K.length) return false; const ks = [...K].sort((a, b) => a.t - b.t); let s = 0; for (let i = 0; i < ks.length; i++) if (ks[i].t <= t + 1e-4 && (i === 0 || ks[i].cut)) s = i; let e = s + 1; while (e < ks.length && !ks[e].cut) e++; const seg = ks.slice(s, e), one = seg.length === 1;
     const o = [0, 0, 0], g = [0, 0, 0], f = [0, 0], k = one ? seg[0] : null; let i = 0; while (i < seg.length - 1 && seg[i + 1].t <= t) i++; const A = seg[i], B = seg[Math.min(i + 1, seg.length - 1)], u = A === B ? 0 : clamp((t - A.t) / (B.t - A.t), 0, 1);
     const base = (x, out) => { if (!x.follow) return null; const r = this.rt.get(x.follow); if (!r?.track) return null; const d = this.dyn.get(x.follow); if (!(d && t >= d.t0 && this.dynPos(r, t, out))) this.position(r, r.type === 'machine' && t > r.dead && !r.crash ? r.dead : t, out); if (r.crash && t > r.dead) r.crash.fall(t, out); return x.heading ? atAngle(r.track.yaw, Math.min(t, r.dead)) : 0; };
-    const world = (x, w) => { const b = new V(), y = base(x, b), p = new V(...x[w]); if (y !== null) p.applyAxisAngle(v3.set(0, 1, 0), y).add(b); return p; };
+    const world = (x, w) => { const b = new V(), y = base(x, b), p = new V(...x[w]); if (y === null && x.agl) p.y += this.ground(p.x, p.z); if (y !== null) p.applyAxisAngle(v3.set(0, 1, 0), y).add(b); return p; };
     // way-points are resolved to world space at the current instant, so a follow shot stays glued to its subject
-    const W = seg.map((x) => ({ t: x.t, stop: x.stop, p: world(x, 'pos').toArray(), g: world(x, 'tgt').toArray(), f: [x.fov || 40, x.roll || 0] }));
+    const aim = (x) => { if (!x.look || !this.targetOf({ a: x.look }, t, v1)) return null; const r = this.rt.get(x.look); if (r.crash && t > r.dead) r.crash.fall(t, v1); return v1.clone(); };
+    const W = seg.map((x) => ({ t: x.t, stop: x.stop, p: world(x, 'pos').toArray(), g: (aim(x) || world(x, 'tgt')).toArray(), f: [x.fov || 40, x.roll || 0] }));
     hermite(W, t, (x) => x.p, 3, o); hermite(W, t, (x) => x.g, 3, g); hermite(W, t, (x) => x.f, 2, f);
-    cam.position.fromArray(o); const T = new V(...g); if (A.look && this.targetOf({ a: A.look }, t, v1)) { const r = this.rt.get(A.look); if (r.crash && t > r.dead) r.crash.fall(t, v1); T.copy(v1); } if (B.look && B !== A && this.targetOf({ a: B.look }, t, v1)) T.lerp(v1, smooth(0, 1, u)); else if (A.look && B !== A && !B.look) T.lerp(new V(...g), smooth(0, 1, u));
+    cam.position.fromArray(o); const T = new V(...g);
     const gy = this.terrain.surface(cam.position.x, cam.position.z) + 0.25; if (cam.position.y < gy) cam.position.y = gy;
     const h = lerp(A.hand || 0, B.hand || 0, u); let sx = 0, sy = 0, sr = 0; if (h) { const n = (a, b) => Math.sin(t * a + b) * 0.6 + Math.sin(t * a * 2.3 + b * 1.7) * 0.3 + Math.sin(t * a * 5.1 + b) * 0.1; sx += n(1.1, 1) * h * 0.012; sy += n(0.93, 4) * h * 0.01; sr += n(0.7, 2) * h * 0.008; }
     if (this.project.shake !== false) for (const b of this.blasts) { const d = cam.position.distanceTo(b.p), x = t - b.t - d / 343 * 0.6; if (x < 0 || x > 1.6) continue; const a = Math.min(0.035, b.kg ** 0.42 / (d + 4) * 0.075) * Math.exp(-x * 3.6); sx += a * Math.sin(x * 61 + b.kg); sy += a * Math.sin(x * 73 + 1); sr += a * 0.5 * Math.sin(x * 47); }
     cam.up.set(0, 1, 0); cam.lookAt(T); cam.rotateY(sx); cam.rotateX(sy); cam.rotateZ(sr + f[1] * Math.PI / 180); cam.fov = f[0]; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.focus = T; return true;
   }
   titles(t) { return this.project.events.filter((e) => e.type === 'title' && t >= e.t && t < e.t + (e.dur || 3)).map((e) => ({ ...e, a: Math.min(1, (t - e.t) / 0.5, (e.t + (e.dur || 3) - t) / 0.5) })); }
-  fade(t) { let a = 0; for (const e of this.project.events) if (e.type === 'fade') { const d = e.dur || 1, k = (t - e.t) / d; if (e.dir === 'in') { if (k < 1 && k >= 0) a = Math.max(a, 1 - k); else if (k < 0 && e.t === 0) a = 1; } else if (k >= 0) a = Math.max(a, Math.min(1, k)); } return a; }
+  /** the colour laid over the picture: [strength, colour] */
+  fade(t) {
+    let f = null; for (const e of this.project.events) if (e.type === 'fade' && e.t <= t + 1e-6 && (!f || e.t >= f.t)) f = e; if (!f) return [0, '#000']; const k = clamp((t - f.t) / (f.dur || 1), 0, 1); return [f.dir === 'in' ? 1 - k : k, f.color || '#000'];
+  }
 }
 const at2 = (a, t, c) => { const f = clamp(t / DT, 0, a.length / 2 - 1.001), i = Math.floor(f); return a[i * 2 + c] + (a[i * 2 + 2 + c] - a[i * 2 + c]) * (f - i); };
 export { loadPhysics };
