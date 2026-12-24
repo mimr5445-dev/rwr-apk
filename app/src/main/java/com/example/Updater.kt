@@ -323,8 +323,8 @@ class Updater(private val activity: Activity, private val versions: Versions, pr
         private const val FIRST_SIGNED = 15L // earlier builds had throw-away keys
         private const val MAX_SIZE = 1L shl 30
 
-        /** The build number in the address of a release file. */
-        fun buildOf(url: String) = Regex("-build\\.(\\d+)/").find(url)?.groupValues?.get(1)?.toLong() ?: throw IllegalArgumentException("unexpected address")
+        /** The build a release file leads to. A patch names it itself: those for going back belong to the newer release. */
+        fun buildOf(url: String) = (Regex("-to-(\\d+)\\.patch$").find(url) ?: Regex("-build\\.(\\d+)/").find(url))?.groupValues?.get(1)?.toLong() ?: throw IllegalArgumentException("unexpected address")
 
         fun sha256(file: File): String {
             val digest = MessageDigest.getInstance("SHA-256")

@@ -89,14 +89,14 @@ class Versions(private val activity: Activity) {
         private const val TAG = "ScenarioStudio"
 
         @Suppress("DEPRECATION")
-        private val SIGNERS = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+        private val SIGNERS = PackageManager.GET_SIGNATURES or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) PackageManager.GET_SIGNING_CERTIFICATES else 0) // Android 9 reads those of a file only when asked for both
 
         @Suppress("DEPRECATION")
         fun codeOf(p: PackageInfo) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) p.longVersionCode else p.versionCode.toLong()
 
         @Suppress("DEPRECATION")
         private fun signers(p: PackageInfo): Set<String> {
-            val list = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) p.signingInfo?.apkContentsSigners else p.signatures
+            val list = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) p.signingInfo?.apkContentsSigners ?: p.signatures else p.signatures
             return list.orEmpty().filterNotNull().map { it.toCharsString() }.toSet()
         }
     }
