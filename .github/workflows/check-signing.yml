@@ -1,0 +1,80 @@
+name: Check signing key
+on:
+  push:
+    branches: ["arena/cd5b24e8-rwr-apk"]
+    paths: [".github/workflows/check-signing.yml"]
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Which signing secrets exist
+        env:
+          HAS_STORE_KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 != '' }}
+          HAS_STORE_ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+          HAS_STORE_SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 != '' }}
+          HAS_STORE_RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' }}
+          HAS_STORE_DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 != '' }}
+          HAS_STORE_DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 != '' }}
+          HAS_STORE_KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 != '' }}
+          HAS_STORE_ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 != '' }}
+          HAS_STORE_RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 != '' }}
+          HAS_STORE_SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 != '' }}
+          HAS_STORE_SIGNING_KEY: ${{ secrets.SIGNING_KEY != '' }}
+          HAS_STORE_SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 != '' }}
+          HAS_STORE_ANDROID_SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY != '' }}
+          HAS_STORE_KEYSTORE: ${{ secrets.KEYSTORE != '' }}
+          HAS_STORE_ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE != '' }}
+          HAS_STORE_RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE != '' }}
+          HAS_STORE_SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE != '' }}
+          HAS_STORE_KEYSTORE_FILE: ${{ secrets.KEYSTORE_FILE != '' }}
+          HAS_STORE_KEYSTORE_FILE_BASE64: ${{ secrets.KEYSTORE_FILE_BASE64 != '' }}
+          HAS_STORE_KEY_STORE: ${{ secrets.KEY_STORE != '' }}
+          HAS_STORE_KEY_STORE_BASE64: ${{ secrets.KEY_STORE_BASE64 != '' }}
+          HAS_STORE_APK_KEYSTORE_BASE64: ${{ secrets.APK_KEYSTORE_BASE64 != '' }}
+          HAS_STORE_ENCODED_KEYSTORE: ${{ secrets.ENCODED_KEYSTORE != '' }}
+          HAS_PASS_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD != '' }}
+          HAS_PASS_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
+          HAS_PASS_SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD != '' }}
+          HAS_PASS_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD != '' }}
+          HAS_PASS_SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD != '' }}
+          HAS_PASS_RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD != '' }}
+          HAS_PASS_ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD != '' }}
+          HAS_PASS_KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD != '' }}
+          HAS_PASS_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD != '' }}
+          HAS_PASS_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.DEBUG_KEYSTORE_PASSWORD != '' }}
+          HAS_PASS_KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS != '' }}
+          HAS_PASS_STORE_PASS: ${{ secrets.STORE_PASS != '' }}
+          HAS_ALIAS_KEY_ALIAS: ${{ secrets.KEY_ALIAS != '' }}
+          HAS_ALIAS_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS != '' }}
+          HAS_ALIAS_SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS != '' }}
+          HAS_ALIAS_RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS != '' }}
+          HAS_ALIAS_KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS != '' }}
+          HAS_ALIAS_ANDROID_KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS != '' }}
+          HAS_ALIAS_SIGNING_ALIAS: ${{ secrets.SIGNING_ALIAS != '' }}
+          HAS_ALIAS_ALIAS: ${{ secrets.ALIAS != '' }}
+          HAS_ALIAS_DEBUG_KEY_ALIAS: ${{ secrets.DEBUG_KEY_ALIAS != '' }}
+          HAS_KEYPASS_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD != '' }}
+          HAS_KEYPASS_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD != '' }}
+          HAS_KEYPASS_SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD != '' }}
+          HAS_KEYPASS_RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD != '' }}
+          HAS_KEYPASS_ALIAS_PASSWORD: ${{ secrets.ALIAS_PASSWORD != '' }}
+          HAS_KEYPASS_KEY_PASS: ${{ secrets.KEY_PASS != '' }}
+          HAS_KEYPASS_DEBUG_KEY_PASSWORD: ${{ secrets.DEBUG_KEY_PASSWORD != '' }}
+        run: echo "::notice title=found::$(env | grep '^HAS_.*=true$' | sort | tr '\n' ' ')"
+      - name: Does the key open
+        env:
+          STORE: ${{ secrets.KEYSTORE_BASE64 || secrets.ANDROID_KEYSTORE_BASE64 || secrets.SIGNING_KEYSTORE_BASE64 || secrets.RELEASE_KEYSTORE_BASE64 || secrets.DEBUG_KEYSTORE_B64 || secrets.DEBUG_KEYSTORE_BASE64 || secrets.KEYSTORE_B64 || secrets.ANDROID_KEYSTORE_B64 || secrets.RELEASE_KEYSTORE_B64 || secrets.SIGNING_KEYSTORE_B64 || secrets.SIGNING_KEY || secrets.SIGNING_KEY_BASE64 || secrets.ANDROID_SIGNING_KEY || secrets.KEYSTORE || secrets.ANDROID_KEYSTORE || secrets.RELEASE_KEYSTORE || secrets.SIGNING_KEYSTORE || secrets.KEYSTORE_FILE || secrets.KEYSTORE_FILE_BASE64 || secrets.KEY_STORE || secrets.KEY_STORE_BASE64 || secrets.APK_KEYSTORE_BASE64 || secrets.ENCODED_KEYSTORE }}
+          PASS: ${{ secrets.KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD || secrets.SIGNING_KEYSTORE_PASSWORD || secrets.RELEASE_KEYSTORE_PASSWORD || secrets.SIGNING_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD || secrets.ANDROID_STORE_PASSWORD || secrets.KEY_STORE_PASSWORD || secrets.STORE_PASSWORD || secrets.DEBUG_KEYSTORE_PASSWORD || secrets.KEYSTORE_PASS || secrets.STORE_PASS }}
+          ALIAS: ${{ secrets.KEY_ALIAS || secrets.ANDROID_KEY_ALIAS || secrets.SIGNING_KEY_ALIAS || secrets.RELEASE_KEY_ALIAS || secrets.KEYSTORE_ALIAS || secrets.ANDROID_KEYSTORE_ALIAS || secrets.SIGNING_ALIAS || secrets.ALIAS || secrets.DEBUG_KEY_ALIAS }}
+          KEYPASS: ${{ secrets.KEY_PASSWORD || secrets.ANDROID_KEY_PASSWORD || secrets.SIGNING_KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD || secrets.ALIAS_PASSWORD || secrets.KEY_PASS || secrets.DEBUG_KEY_PASSWORD }}
+        run: |
+          say() { echo "::notice title=key::$1"; }
+          [ -n "$STORE" ] || { say "no keystore secret"; exit 0; }
+          printf %s "$STORE" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/k" 2>/dev/null || { say "keystore secret is not base64"; exit 0; }
+          say "keystore $(stat -c %s "$RUNNER_TEMP/k") bytes"
+          export P="${PASS:-android}"
+          if keytool -list -v -keystore "$RUNNER_TEMP/k" -storepass:env P > "$RUNNER_TEMP/l" 2>&1; then
+            say "opens. entries: $(grep -c 'Entry type: PrivateKeyEntry' "$RUNNER_TEMP/l"), $(grep -m1 -i 'until' "$RUNNER_TEMP/l" | sed 's/.*until/until/'), $(grep -m1 'SHA256:' "$RUNNER_TEMP/l" | tr -d '\t'), alias matches: $([ -n "$ALIAS" ] && keytool -list -keystore "$RUNNER_TEMP/k" -storepass:env P -alias "$ALIAS" > /dev/null 2>&1 && echo yes || echo no)"
+          else say "does not open with the stored password"; fi
+          rm -f "$RUNNER_TEMP/k" "$RUNNER_TEMP/l"
