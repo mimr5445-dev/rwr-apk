@@ -1,6 +1,8 @@
 name: Build APK
 
-# Builds the app, opens it on an Android emulator, and publishes a release only if the studio really starts.
+# Builds the app with the permanent key, opens it on an Android emulator, publishes it as a test release, updates the
+# previous release to it on the emulator, and only then makes it the release everybody is offered.
+# A version is published once: raise versionName and add release-notes/<version>.md for the next one.
 on:
   workflow_dispatch:
   push:
@@ -12,15 +14,23 @@ on:
       - "gradle/**"
       - "*.gradle.kts"
       - "gradle.properties"
+      - "release-notes/**"
       - "studio3d/tools/smoke.*"
+      - "studio3d/tools/update-test.*"
+      - "studio3d/tools/apk-patch.mjs"
       - ".github/workflows/build-apk.yml"
 
 permissions:
   contents: read
 
+# One at a time over all branches, so that two runs never publish the same version.
 concurrency:
-  group: build-apk-${{ github.ref }}
+  group: build-apk
   cancel-in-progress: false
+
+env:
+  CERT_SHA256: 91909d3dad3f58d2ea003940acc43ca7554e3d87c8a4ecb3c58b3152de9ddc27 # the permanent key; never change it
+  FIRST_SIGNED: 15 # builds before this one had throw-away keys and cannot be updated
 
 jobs:
   build:
@@ -28,15 +38,35 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
-      version: ${{ steps.apk.outputs.version }}
-      sha256: ${{ steps.apk.outputs.sha256 }}
+      version: ${{ steps.plan.outputs.version }}
+      publish: ${{ steps.plan.outputs.publish }}
+      previous: ${{ steps.patches.outputs.previous }}
     steps:
       - uses: actions/checkout@v4
+      - name: Plan
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          V="$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" > releases.json
+          if [ -n "$(jq -r --arg v "v$V-build." '.[] | select(.draft or .prerelease | not) | .tag_name | select(startswith($v))' releases.json)" ]; then
+            echo "::notice::Version $V is already published. This run only checks that the app builds."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            [ -s "release-notes/$V.md" ] || { echo "::error::release-notes/$V.md is missing"; exit 1; }
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
           cache: gradle
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
 
       - name: Install Android SDK 36
         run: |
@@ -45,41 +75,63 @@ jobs:
           yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
           "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0" > /dev/null
 
-      # Android only installs an update over an app signed with the same key, so keep the key between builds.
-      - uses: actions/cache@v4
-        with:
-          path: debug.keystore
-          key: debug-keystore-v1
-      - name: Create the debug key once
-        run: |
-          [ -f debug.keystore ] || keytool -genkeypair -keystore debug.keystore -alias androiddebugkey \
-            -keypass android -storepass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-
+      # The key exists as a file only during this step.
       - name: Build
-        run: |
-          set -o pipefail
-          chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon 2>&1 | tee build.log && exit 0
-          grep -E "^e: |error:|FAILURE:|What went wrong|AAPT:|Could not|Execution failed" build.log | head -n 9 | while IFS= read -r l; do echo "::error::${l//%/%25}"; done
-          exit 1
-
-      - name: Collect
-        id: apk
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEYSTORE_FILE: ${{ runner.temp }}/release.keystore
+          VERSION_CODE: ${{ github.run_number }}
         run: |
           set -euo pipefail
-          V="$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)"
-          mkdir -p out-apk && cp app/build/outputs/apk/debug/app-debug.apk "out-apk/scenario-studio-v$V.apk"
-          echo "version=$V" >> "$GITHUB_OUTPUT"
-          echo "sha256=$(sha256sum out-apk/*.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          [ -n "$KEYSTORE_BASE64" ] || { echo "::error::The signing secrets are missing"; exit 1; }
+          trap 'rm -f "$KEYSTORE_FILE"' EXIT
+          (umask 077; printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$KEYSTORE_FILE")
+          chmod +x gradlew
+          if ! ./gradlew :app:assembleRelease --no-daemon > build.log 2>&1; then
+            tail -n 60 build.log
+            grep -E "^e: |error:|FAILURE:|What went wrong|AAPT:|Could not|Execution failed|Keystore|Cannot recover key" build.log | head -n 9 | while IFS= read -r l; do echo "::error::${l//%/%25}"; done
+            exit 1
+          fi
+
+      - name: Check the signature
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/release/app-release.apk
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" verify --print-certs "$APK" | tee cert.txt
+          grep -qi "certificate SHA-256 digest: $CERT_SHA256" cert.txt || { echo "::error::The APK is not signed with the permanent key"; exit 1; }
+          "$BT/aapt2" dump badging "$APK" | grep -q "versionCode='${{ github.run_number }}'"
+          mkdir -p out && cp "$APK" "out/scenario-studio-v${{ steps.plan.outputs.version }}.apk"
+
+      # What each of the last releases has to download to become this one.
+      - name: Make the small updates
+        id: patches
+        if: steps.plan.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          N=${{ github.run_number }}
+          jq -r --argjson first "$FIRST_SIGNED" '[.[] | select(.draft or .prerelease | not) | {tag: .tag_name, code: (.tag_name | capture("-build\\.(?<n>[0-9]+)").n | tonumber)} | select(.code >= $first)] | sort_by(-.code) | .[0:6][] | "\(.code) \(.tag)"' releases.json > from.txt
+          while read -r code tag; do
+            rm -rf old && gh release download "$tag" --pattern '*.apk' --dir old < /dev/null
+            node studio3d/tools/apk-patch.mjs make old/*.apk out/*.apk "out/update-$code-to-$N.patch"
+          done < from.txt
+          echo "previous=$(head -n 1 from.txt | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+          echo "::notice title=sizes::$(cd out && stat -c '%n %s' * | tr '\n' ';')"
       - uses: actions/upload-artifact@v4
         with:
           name: apk
-          path: out-apk/*.apk
+          path: out/*
           if-no-files-found: error
 
   smoke:
     name: Open it on Android
     needs: build
+    if: needs.build.outputs.publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 50
     permissions:
@@ -93,7 +145,8 @@ jobs:
         with:
           name: apk
           path: out-apk
-      - name: Enable KVM
+      - &kvm
+        name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -109,12 +162,13 @@ jobs:
           disk-size: 6G
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: bash studio3d/tools/smoke.sh out-apk/*.apk
-      - name: Report
+      - &report
+        name: Report
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p shots; touch shots/report.txt
+          mkdir -p shots; touch shots/report.txt /tmp/list.txt
           for f in shots/*; do
             [ -s "$f" ] || continue
             base64 -w0 "$f" | jq -Rs '{encoding:"base64",content:.}' > /tmp/blob.json
@@ -123,8 +177,9 @@ jobs:
           echo "::notice title=files::$(tr '\n' ';' < /tmp/list.txt)"
           echo "::notice title=report::$(head -c 3500 shots/report.txt | sed 's/%/%25/g' | awk '{printf "%s%%0A",$0}')"
 
-  publish:
-    name: Publish release
+  # A pre-release: the app does not offer it yet.
+  upload:
+    name: Upload
     needs: [build, smoke]
     runs-on: ubuntu-latest
     permissions:
@@ -135,13 +190,67 @@ jobs:
         with:
           name: apk
           path: out-apk
-      - name: Release
+      - name: Test release
         env:
           GH_TOKEN: ${{ github.token }}
           V: ${{ needs.build.outputs.version }}
-          SHA256: ${{ needs.build.outputs.sha256 }}
           TAG: v${{ needs.build.outputs.version }}-build.${{ github.run_number }}
         run: |
           set -euo pipefail
-          { cat .github/release-notes.md; printf '\n---\nSHA-256: `%s`\n' "$SHA256"; } > notes.md
-          gh release create "$TAG" --target "$GITHUB_SHA" --title "Scenario Studio $V (build ${{ github.run_number }})" --notes-file notes.md out-apk/*.apk
+          { cat "release-notes/$V.md" .github/install-notes.md; printf '\n---\nSHA-256: `%s`\n' "$(sha256sum out-apk/*.apk | cut -d' ' -f1)"; } > notes.md
+          gh release create "$TAG" --prerelease --target "$GITHUB_SHA" --title "Scenario Studio $V (build ${{ github.run_number }})" --notes-file notes.md out-apk/*
+
+  update:
+    name: Update the previous release
+    needs: [build, upload]
+    if: needs.build.outputs.previous != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Get the previous release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "${{ needs.build.outputs.previous }}" --pattern '*.apk' --dir old
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v${{ needs.build.outputs.version }}-build.${{ github.run_number }}" > new.json
+      - *kvm
+      - name: Emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 6144M
+          heap-size: 512M
+          disk-size: 6G
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: node studio3d/tools/update-test.mjs old new.json ${{ github.run_number }}
+      - *report
+
+  publish:
+    name: Publish release
+    needs: [build, upload, update]
+    if: always() && needs.upload.result == 'success' && (needs.update.result == 'success' || needs.update.result == 'skipped')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ needs.build.outputs.version }}-build.${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          # The app reads this file from the newest release; GitHub's API has a low limit per address.
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq --arg tag "$TAG" '[.[] | if .tag_name == $tag then .prerelease = false else . end | select(.draft or .prerelease | not)
+            | {tag_name, draft, prerelease, body, published_at, html_url, assets: [.assets[] | select(.name != "releases.json") | {name, size, digest, browser_download_url}]}]' > releases.json
+          jq -e --arg tag "$TAG" 'any(.[]; .tag_name == $tag and all(.assets[]; .digest))' releases.json > /dev/null
+          gh release upload "$TAG" releases.json
+          gh release edit "$TAG" --prerelease=false --latest

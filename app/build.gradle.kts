@@ -11,13 +11,24 @@ android {
         applicationId = "com.aistudio.scenariostudio.rwxkmt"
         minSdk = 24
         targetSdk = 36
-        versionCode = 3
-        versionName = "2.0.1"
+        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1 // the build number; Android only accepts a higher one
+        versionName = "2.1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // The permanent key comes from the build server (repository secrets). Android accepts an update only from the same key.
+    val releaseKey = System.getenv("KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
+
     signingConfigs {
+        if (releaseKey != null) {
+            create("release") {
+                storeFile = file(releaseKey)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
         getByName("debug") {
             storeFile = file("${rootDir}/debug.keystore")
             storePassword = "android"
@@ -28,7 +39,8 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
+            isMinifyEnabled = true // drops unused code, above all the icon library: 13 MB less, and smaller updates
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -46,7 +58,6 @@ android {
 
     buildFeatures {
         compose = true
-        buildConfig = true
     }
 
     packaging {

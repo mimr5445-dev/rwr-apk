@@ -70,9 +70,10 @@ function prepare(root, it) {
   });
 }
 /** gives painted steel its micro-relief, worn edges, cavity shading, dust and scorching */
-function armour(m, st) {
+function armour(m, st, tone) {
   armorN ??= texture('world/ground/armor_n.webp'); armorR ??= texture('world/ground/armor_r.webp'); grime ??= texture('world/ground/grime_c.webp');
   const c = m.clone(), painted = PAINTED.test(m.name) && !m.map, surf = m.userData.surf, rough = !m.map && !/window|glass|lamp|lens|blade/i.test(m.name);
+  if (tone && (painted || (m.map && !/glass|canopy/i.test(m.name)))) c.color.multiplyScalar(tone); // some sources are far too dark or too pale in daylight
   c.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { tN: { value: armorN }, tR: { value: armorR }, tG: { value: grime }, uBurn: st.burn, uPaint: st.paint, uPaintOn: st.paintOn, uDust: st.dust });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vO,vON; varying vec4 vS; ${surf ? 'attribute vec4 _surf;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvO=position; vON=normal; vS=${surf ? '_surf' : 'vec4(1.,0.,.5,1.)'};`);
@@ -131,7 +132,7 @@ export class Machine {
     if (N.turret) this.n.turret = piv(N.turret) || this.n.turret; if (N.gun) this.n.gun = piv(N.gun, 'gun') || this.n.gun;
     for (const [k, axis] of [['rotor', 'y'], ['tail', 'x']]) if (N[k]) { const g = piv(N[k]); if (g) { this.rotors = this.rotors.filter((r) => { for (let p = r.o; p; p = p.parent) if (p === g) return false; return true; }); this.rotors.push({ o: g, rest: g.quaternion.clone(), axis }); } }
   }
-  #mat(map, m) { if (!map.has(m)) map.set(m, ['vehicles', 'aircraft', 'ships'].includes(this.it.kind) ? armour(m, this.st) : m); return map.get(m); }
+  #mat(map, m) { if (!map.has(m)) map.set(m, ['vehicles', 'aircraft', 'ships'].includes(this.it.kind) ? armour(m, this.st, this.it.tone) : m); return map.get(m); }
   paint(hex) { this.st.paintOn.value = hex ? 1 : 0; if (hex) this.st.paint.value.set(hex); }
   aim(yaw, pitch) {
     const { turret, gun } = this.n;

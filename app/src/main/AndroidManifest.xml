@@ -3,6 +3,8 @@
 
     <!-- Detailed relief and satellite pictures for the chosen place. Everything else works offline. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Lets the updates page hand a downloaded update to Android's installer. Android still asks the owner. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
 
     <application
