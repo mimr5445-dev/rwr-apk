@@ -32,6 +32,7 @@ import android.widget.FrameLayout
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import androidx.annotation.RequiresApi
+import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
@@ -45,6 +46,7 @@ import java.util.concurrent.atomic.AtomicInteger
 class StudioActivity : Activity() {
     private lateinit var root: FrameLayout
     private var web: WebView? = null
+    private lateinit var updater: Updater
     private var pendingFiles: ValueCallback<Array<Uri>>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -66,13 +68,14 @@ class StudioActivity : Activity() {
                 OnBackInvokedCallback { goBack() },
             )
         }
+        updater = Updater(this) { event -> runOnUiThread { web?.evaluateJavascript("window.onAppUpdate && window.onAppUpdate($event)", null) } }
         openStudio()
     }
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun openStudio() {
         val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
-        WebView.setWebContentsDebuggingEnabled(debuggable)
+        if (debuggable) WebView.setWebContentsDebuggingEnabled(true) // left alone otherwise: test images of Android turn it on by themselves
         val view = WebView(this)
         view.setBackgroundColor(BACKGROUND)
         view.overScrollMode = View.OVER_SCROLL_NEVER
@@ -110,6 +113,7 @@ class StudioActivity : Activity() {
     }
 
     override fun onDestroy() {
+        updater.close()
         pendingFiles?.onReceiveValue(null)
         pendingFiles = null
         web?.let { root.removeView(it); it.destroy() }
@@ -280,6 +284,30 @@ class StudioActivity : Activity() {
                 discard(save)
                 ""
             }
+        }
+
+        /** The installed version, for the updates page. */
+        @JavascriptInterface
+        fun appInfo(): String = updater.info().toString()
+
+        @JavascriptInterface
+        fun update(job: String) = updater.update(JSONObject(job))
+
+        @JavascriptInterface
+        fun cancelUpdate() = updater.cancel()
+
+        @JavascriptInterface
+        fun allowUpdates() = runOnUiThread { updater.askPermission() }
+
+        /** Keeps a full APK of any release in the Download folder. */
+        @JavascriptInterface
+        fun saveApk(job: String) {
+            val file = JSONObject(job)
+            var id = 0
+            updater.save(file, {
+                id = beginSave(file.getString("name"), "application/vnd.android.package-archive")
+                saves[id]?.out ?: throw IOException("cannot create the file")
+            }, { endSave(id).ifEmpty { throw IOException("cannot store the file") } })
         }
 
         /** Opens the earlier 2D map simulator, which is still part of the app. */

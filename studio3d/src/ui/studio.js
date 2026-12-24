@@ -10,7 +10,9 @@ import { clamp, uid, fmtTime } from '../lib/util.js';
 import { Timeline } from './timeline.js';
 import { Inspector } from './inspector.js';
 import { openLibrary } from './library.js';
-import { openProjects, openExport, openCredits, starter } from './dialogs.js';
+import { openSettings } from './settings.js';
+import { updates } from '../lib/updates.js';
+import { openProjects, openExport, starter } from './dialogs.js';
 import { openWorld } from '../world/globe.js';
 import { openLab } from '../lab/lab.js';
 import { Pilot } from './pilot.js';
@@ -62,7 +64,7 @@ export class Studio {
 
   // --- chrome ----------------------------------------------------------------------------------------------------------------
   topBar() {
-    this.top.replaceChildren(btn('', () => openProjects(this), { ic: 'menu', cls: 'ghost', title: 'الأفلام' }), h('span.name', {}, this.p.name), h('small', {}, this.p.place.name || ''), h('span.sp'), (this.bu = btn('', () => this.history(-1), { ic: 'undo', cls: 'ghost', title: 'تراجع', disabled: !this.undoS.length })), (this.br = btn('', () => this.history(1), { ic: 'redo', cls: 'ghost', title: 'إعادة', disabled: !this.redoS.length })), btn('الموقع', () => openWorld(this), { ic: 'globe', cls: 'ghost' }), btn('المختبر', () => openLab(this), { ic: 'bone', cls: 'ghost', title: 'مختبر الحركة والعظام' }), btn('', () => openCredits(this), { ic: 'info', cls: 'ghost', title: 'المصادر والحقوق' }), btn('تصدير', () => openExport(this), { ic: 'save', cls: 'pri' }));
+    this.top.replaceChildren(btn('', () => openProjects(this), { ic: 'menu', cls: 'ghost', title: 'الأفلام' }), h('span.name', {}, this.p.name), h('small', {}, this.p.place.name || ''), h('span.sp'), (this.bu = btn('', () => this.history(-1), { ic: 'undo', cls: 'ghost', title: 'تراجع', disabled: !this.undoS.length })), (this.br = btn('', () => this.history(1), { ic: 'redo', cls: 'ghost', title: 'إعادة', disabled: !this.redoS.length })), btn('الموقع', () => openWorld(this), { ic: 'globe', cls: 'ghost' }), btn('المختبر', () => openLab(this), { ic: 'bone', cls: 'ghost', title: 'مختبر الحركة والعظام' }), btn('', () => openSettings(this), { ic: 'gear', cls: 'ghost' + (updates.newest ? ' dot' : ''), title: 'الإعدادات والتحديثات' }), btn('تصدير', () => openExport(this), { ic: 'save', cls: 'pri' }));
   }
   #rail() {
     const R = (t, ic, fn, c = '') => this.rail.append(h('button' + c, { type: 'button', onclick: fn }, icon(ic), t));
