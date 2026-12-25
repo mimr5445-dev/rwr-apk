@@ -1,0 +1,89 @@
+name: Verify release
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "arena/cd5b24e8-rwr-apk"
+    paths:
+      - ".github/workflows/verify-release.yml"
+
+permissions:
+  contents: read
+
+env:
+  CERT_SHA256: 91909d3dad3f58d2ea003940acc43ca7554e3d87c8a4ecb3c58b3152de9ddc27 # the permanent key
+  APK_SHA256: 2e39b107a19e1d51f1e39ec4ac12e8c25368dbeb7a133428bcf151a4fdb304fd # expected 3.0.0 build 23
+  PKG: com.mimr5445.scenariostudio
+
+jobs:
+  verify:
+    name: Verify the published 3.0.0
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - name: Install Android SDK 36
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n 1)"
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0" > /dev/null
+      - name: Download the published APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p dl
+          gh release download v3.0.0-build.23 --pattern '*.apk' --dir dl
+          ls -l dl
+      - name: Check the file and its signature
+        run: |
+          set -euo pipefail
+          APK=$(ls dl/*.apk)
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          SIZE=$(stat -c %s "$APK")
+          SHA=$(sha256sum "$APK" | cut -d' ' -f1)
+          echo "expected size 44505146, got $SIZE"
+          [ "$SIZE" = "44505146" ] || { echo "::error::Size does not match"; exit 1; }
+          echo "expected sha256 $APK_SHA256, got $SHA"
+          [ "$SHA" = "$APK_SHA256" ] || { echo "::error::SHA-256 does not match"; exit 1; }
+          "$BT/apksigner" verify --print-certs "$APK" | tee cert.txt
+          grep -qi "certificate SHA-256 digest: $CERT_SHA256" cert.txt || { echo "::error::Not signed with the permanent key"; exit 1; }
+          for v in v1 v2 v3; do "$BT/apksigner" verify -v --min-sdk-version 23 "$APK" | grep -q "Verified using $v scheme.*: true" || { echo "::error::No $v signature"; exit 1; }; done
+          "$BT/aapt2" dump badging "$APK" | tee badging.txt
+          grep -q "package: name='$PKG'" badging.txt || { echo "::error::Wrong application id"; exit 1; }
+          echo "::notice title=verified::size=$SIZE sha256=$SHA cert=$CERT_SHA256 pkg=$PKG schemes=v1+v2+v3"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Install on a Google-Play Android 12 (like a Samsung)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          target: google_apis_playstore
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 6144M
+          heap-size: 512M
+          disk-size: 6G
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash studio3d/tools/smoke.sh "$(ls dl/*.apk)"
+      - name: Report
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p shots; touch shots/report.txt
+          echo "::notice title=report::$(head -c 3500 shots/report.txt | sed 's/%/%25/g' | awk '{printf "%s%%0A",$0}')"
