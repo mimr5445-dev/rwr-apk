@@ -7,48 +7,6 @@ permissions:
   contents: read
 env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", NEW: "v3.0.0-build.23" }
 jobs:
-  leftovers:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { api: 24, target: google_apis, arch: x86 }
-          - { api: 29, target: google_apis, arch: x86 }
-          - { api: 31, target: google_apis, arch: x86_64 }
-          - { api: 33, target: google_apis_playstore, arch: x86_64 }
-          - { api: 34, target: google_apis_playstore, arch: x86_64 }
-          - { api: 36, target: google_apis_playstore, arch: x86_64 }
-    steps:
-      - run: |
-          for t in v2.0.1-build.14 v2.1.0-build.15 v2.2.0-build.21 $NEW; do gh release download $t --pattern '*.apk' --dir a; done
-          head -c 30000000 a/scenario-studio-v2.1.0.apk > cut.apk
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          cat > t.sh <<'S'
-          P=com.aistudio.scenariostudio.rwxkmt; N=com.mimr5445.scenariostudio
-          say(){ echo "$*" | tee -a r.txt; }
-          i(){ adb install -r "$1" 2>&1 | grep -oE "Success|Failure.*|INSTALL_[A-Z_]*.*" | head -1 | cut -c1-170; }
-          adb shell settings put global hide_error_dialogs 1
-          say "android $(adb shell getprop ro.build.version.release)"
-          say "cut-off 2.1.0: $(i cut.apk)"
-          say "2.2.0: $(i a/scenario-studio-v2.2.0.apk)"; say "2.1.0 over 2.2.0: $(i a/scenario-studio-v2.1.0.apk)"
-          say "remove, data kept: $(adb shell pm uninstall -k $P | tail -1)"; say "2.1.0 then: $(i a/scenario-studio-v2.1.0.apk)"
-          say "3.0.0 with that leftover: $(i a/scenario-studio-v3.0.0.apk)"; adb uninstall $N; adb uninstall $P
-          say "2.0.1 (old key): $(i a/scenario-studio-v2.0.1.apk)"; say "2.1.0 over it: $(i a/scenario-studio-v2.1.0.apk)"
-          say "3.0.0 beside it: $(i a/scenario-studio-v3.0.0.apk)"
-          say "start: $(adb shell am start -W -n $N/com.example.StudioActivity | grep -E 'Status|Error' | tr '\n' ' ')"; sleep 60; say "alive $(adb shell pidof $N)"
-          adb exec-out screencap -p > s.png
-          exit 0
-          S
-      - uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: "${{ matrix.api }}", target: "${{ matrix.target }}", arch: "${{ matrix.arch }}", ram-size: 4096M, disk-size: 6G, emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot, script: bash t.sh }
-      - if: always()
-        run: |
-          echo "::notice title=api ${{ matrix.api }}::$(head -c 3500 r.txt | sed 's/%/%25/g' | awk '{printf "%s%%0A",$0}')"
-          echo "::notice title=shot ${{ matrix.api }}::$(convert s.png -resize 700x /tmp/s.jpg 2>/dev/null; [ -s /tmp/s.jpg ] || (pip -q install pillow; python3 -c "from PIL import Image;i=Image.open('s.png').convert('RGB');i.thumbnail((500,500));i.save('/tmp/s.jpg',quality=45)"); base64 -w0 /tmp/s.jpg | head -c 60000)"
-
   # The next update, made from the same source with a higher build number, installed over the published app; then removed.
   next:
     runs-on: ubuntu-latest
