@@ -38,7 +38,7 @@ const running = async (build) => { const e = await until(async () => { const x =
 ev = now; await page(); await ev(`document.querySelectorAll('.rel').forEach(d=>d.open=true)`); await sleep(1000); shot('6-can-go-back'); say('offer', await ev(`[...document.querySelectorAll('.rel .act')].map(x=>x.innerText.replace(/\\s+/g,' ')).join(' | ')`));
 if (!(await click(ev, 'الرجوع إلى هذا الإصدار'))) fail('no way back is offered'); await sleep(2000); await click(ev, 'ارجع إليه'); const went = await until(async () => { const s = await steps().catch(() => 'reopened'); return /"error"|"opened"|reopened|undefined/.test(s || 'undefined') && (s || 'reopened'); }, 60000, 300); say('went back', went); if (/"error"/.test(went || '')) fail(went);
 ev = await running(old); shot('7-earlier'); say('earlier release runs', await ev(`StudioHost.appInfo()`), 'installed', code(), 'page is older', await ev(`!document.querySelector('[title="تشغيل وتصدير الكود"]')`), 'project', await ev(`(studio.movie||studio.p).name+' '+studio.p.duration`)); if ((await ev(`(studio.movie||studio.p).name+' '+studio.p.duration`)) !== name) fail('the project is missing in the earlier release');
-await page(); if (!(await click(ev, 'تحديث'))) fail('the earlier release offers no way forward');
+await page(); if (!(await click(ev, 'العودة إلى الإصدار المثبّت')) && !(await click(ev, 'تحديث'))) fail('the earlier release offers no way forward');
 ev = await running(want); shot('8-forward'); say('forward again', await ev(`StudioHost.appInfo()`), await ev(`(studio.movie||studio.p).name+' '+studio.p.duration`)); if ((await ev(`(studio.movie||studio.p).name+' '+studio.p.duration`)) !== name) fail('the project was lost on the way back');
 say('OK');
 process.exit(0);
