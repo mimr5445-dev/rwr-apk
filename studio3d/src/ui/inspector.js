@@ -1,10 +1,13 @@
 import { h, btn, icon, slider, select, field, num, seg, check, toast, fill, pickFiles } from './dom.js';
 import { PACES } from './studio.js';
 import { STANCES, READY } from '../film/soldier.js';
+import { SHOTS, lensName } from '../film/shots.js';
 import { ORDNANCE } from '../film/film.js';
 import { PAINTS } from '../film/assets.js';
 import { EXPRESSIONS } from '../rig/character.js';
 import { GROUNDS } from '../world/terrain.js';
+import { PRESETS, presetPlace, presetSky, presetSet } from '../world/places.js';
+import CITIES from '../world/cities.json';
 import { fmtTime, clamp, uid } from '../lib/util.js';
 import { atAngle } from '../film/track.js';
 import { importFiles } from './importer.js';
@@ -54,6 +57,7 @@ export class Inspector {
     if (ks.length > 1) out.push(h('h3', {}, 'نقاط الطريق'), h('div.list', {}, ks.map((k, i) => { const a = ks[i - 1], v = a ? Math.hypot(k.x - a.x, k.z - a.z) / Math.max(k.t - a.t, 0.01) : 0; return h('div.li' + (S.sel.key === k ? '.on' : ''), { onclick: () => { S.sel.key = k; S.seek(k.t); S.ui(); } }, h('b', {}, `نقطة ${i + 1}`), h('time', {}, a ? `${(v * 3.6).toFixed(0)} كم/س  ` : '', fmtTime(k.t).slice(0, 7)), btn('', (e) => { e.stopPropagation(); S.edit(() => { k.stop = !k.stop; }); }, { ic: 'stop', cls: 'ghost', title: 'توقف عند النقطة', on: k.stop }), ks.length > 1 && btn('', (e) => { e.stopPropagation(); S.edit(() => { d.keys = d.keys.filter((x) => x !== k); }); }, { ic: 'x', cls: 'ghost', title: 'حذف النقطة' })); })), btn('مسح الطريق', () => S.edit(() => { d.keys = [{ ...ks[0], t: 0 }]; }), { cls: 'sm' }));
     if (S.sel.key && ks.includes(S.sel.key)) out.push(num('زمن النقطة المحددة (ث)', S.sel.key.t, (v) => S.edit(() => { S.sel.key.t = clamp(v, 0, 3600); d.keys.sort((a, b) => a.t - b.t); })));
     out.push(h('h3', {}, 'ظهور العنصر'), h('div.grid2', {}, num('يدخل عند (ث)', d.enter || 0, (v) => S.edit(() => { d.enter = v || undefined; })), num('يخرج عند (ث)', d.exit || 0, (v) => S.edit(() => { d.exit = v || undefined; }))));
+    if (ks.length > 1 && !d.path) { const k0 = ks[0], kN = ks[ks.length - 1]; out.push(h('h3', {}, 'انسيابية الحركة'), slider('تأخير قبل بدء الحركة', { min: 0, max: 20, step: 0.5, value: +(((k0.t - (d.enter || 0)) || 0)).toFixed(1), unit: 'ث', oninput: (v) => S.edit(() => { const mx = (ks[1] ? ks[1].t : k0.t + 5) - 0.2; k0.t = +Math.min((d.enter || 0) + v, mx).toFixed(2); d.keys.sort((a, b) => a.t - b.t); }, { key: 'lead', ui: false }) }), check('تنعيم عند البداية والنهاية', !!k0.stop && !!kN.stop, (v) => S.edit(() => { k0.stop = v || undefined; kN.stop = v || undefined; }))); }
     return out;
   }
   stretch(d, k) { this.S.edit((P) => { const t0 = d.keys[0].t; d.keys.forEach((q) => (q.t = +(t0 + (q.t - t0) * k).toFixed(3))); P.duration = Math.max(P.duration, Math.ceil(d.keys[d.keys.length - 1].t)); }); }
@@ -111,10 +115,12 @@ export class Inspector {
       h('div.grid2', {}, btn('اذهب إليها', () => S.goCam(k), { ic: 'eye' }), btn('حدّثها من هنا', () => S.edit(() => { S.toFollow(k, S.stage.cam.position, S.stage.ctl.target); k.fov = S.stage.cam.fov; }), { ic: 'check' })),
       num('الزمن (ث)', k.t, (v) => E((p) => { k.t = clamp(v, 0, p.duration); p.cams.sort((a, b) => a.t - b.t); })), seg([[true, 'قطع'], [false, 'حركة من السابقة']], !!k.cut || i === 0, (v) => E(() => { k.cut = v; })),
       slider('البعد البؤري', { min: 12, max: 200, step: 1, value: Math.round(12 / Math.tan((k.fov || 40) * Math.PI / 360)), unit: 'مم', oninput: (v) => E(() => { k.fov = Math.atan(12 / v) * 360 / Math.PI; }, { key: 'fov', ui: false }) }),
+      h('p.mu', {}, lensName(k.fov || 40)),
+      h('div.row', {}, btn('إطار العنصر', () => { if (k.follow) S.shot('close', k.follow); else S.edit(() => { S.toFollow(k, S.stage.cam.position, S.stage.ctl.target); }); }, { ic: 'zoom', cls: 'sm' }), btn('تقريب +', () => E(() => { k.fov = Math.max(12, (k.fov || 40) - 6); }, { key: 'fov', ui: false }), { cls: 'sm' }), btn('إبعاد −', () => E(() => { k.fov = Math.min(120, (k.fov || 40) + 6); }, { key: 'fov', ui: false }), { cls: 'sm' })),
       select('تتبع', who, k.follow || '', (v) => E(() => S.setFollow(k, v, k.heading))), k.follow && check('تدور مع اتجاه العنصر', k.heading, (v) => E(() => S.setFollow(k, k.follow, v))), select('توجّه العدسة إلى', [['', 'نقطة ثابتة'], ...who.slice(1)], k.look || '', (v) => E(() => { k.look = v || undefined; })),
       slider('اهتزاز اليد', { min: 0, max: 3, step: 0.05, value: k.hand || 0, oninput: (v) => E(() => { k.hand = v; }, { key: 'hand', ui: false }) }), slider('ميل الكاميرا', { min: -45, max: 45, step: 1, value: k.roll || 0, unit: '°', oninput: (v) => E(() => { k.roll = v; }, { key: 'roll', ui: false }) }), check('توقف عند هذه اللقطة', k.stop, (v) => E(() => { k.stop = v; })), this.shots())];
   }
-  shots() { const S = this.S; if (!S.p.actors.length) return null; const c = (this.shotOf && S.actor(this.shotOf) ? this.shotOf : S.p.actors[0].id); this.shotOf = c; const b = (k, n) => btn(n, () => S.shot(k, this.shotOf), { cls: 'sm' }); return h('div', { style: { display: 'grid', gap: '6px' } }, h('h3', {}, 'لقطات جاهزة عند المؤشر'), select('الموضوع', S.p.actors.map((a) => [a.id, S.name(a.id)]), c, (v) => { this.shotOf = v; }), h('div.grid2', {}, b('close', 'قريبة'), b('back', 'من الخلف'), b('side', 'مرافقة جانبية'), b('low', 'منخفضة'), b('orbit', 'دوران'), b('push', 'اقتراب'), b('air', 'جوية'))); }
+  shots() { const S = this.S; if (!S.p.actors.length) return null; const c = (this.shotOf && S.actor(this.shotOf) ? this.shotOf : S.p.actors[0].id); this.shotOf = c; return h('div', { style: { display: 'grid', gap: '6px' } }, h('h3', {}, 'لقطات جاهزة عند المؤشر'), select('الموضوع', S.p.actors.map((a) => [a.id, S.name(a.id)]), c, (v) => { this.shotOf = v; }), h('div.grid2', {}, ...Object.entries(SHOTS).map(([k, n]) => btn(n, () => S.shot(k, this.shotOf), { cls: 'sm' })))); }
 
   // --- events ------------------------------------------------------------------------------------------------------------------
   events() { const S = this.S; return [this.head('الأحداث'), h('div.scroll', {}, h('p.mu', {}, `تُضاف عند المؤشر ${fmtTime(S.t).slice(0, 7)}`), h('div.grid2', {}, btn('انفجار', () => S.pickTarget('المس موضع الانفجار', (g) => { const p = g.p ? [...g.p] : S.film.targetOf(g, S.t, new THREE.Vector3()).toArray(); S.addEvent({ type: 'explosion', p, kg: 20 }); }), { ic: 'fire' }), btn('نص', () => S.addEvent({ type: 'title', text: 'صباح اليوم الأول', style: 'sub', dur: 3 }), { ic: 'text' }), btn('عنوان', () => S.addEvent({ type: 'title', text: S.p.name, style: 'title', dur: 4 }), { ic: 'text' }), btn('صوت', () => S.addEvent({ type: 'sound', sound: 'alarm', gain: 1 }), { ic: 'sound' }), btn('ظهور من الأسود', () => S.addEvent({ type: 'fade', dir: 'in', dur: 1 }), { ic: 'film' }), btn('تعتيم إلى الأسود', () => S.addEvent({ type: 'fade', dir: 'out', dur: 1 }), { ic: 'film' })), h('div.list', {}, [...S.p.events].sort((a, b) => a.t - b.t).map((e) => h('button.li', { type: 'button', onclick: () => { S.seek(e.t); S.select({ type: 'event', id: e.id }); } }, h('b', {}, actLabel(e, S)), h('time', {}, fmtTime(e.t).slice(0, 7))))))]; }
@@ -126,6 +132,23 @@ export class Inspector {
     return [this.head(actLabel(e, S), btn('', () => { S.edit((p) => { p.events = p.events.filter((x) => x !== e); }); S.select({ type: 'events' }); }, { ic: 'trash', cls: 'ghost', title: 'حذف' })), h('div.scroll', {}, out)];
   }
 
+  // --- ready-made places --------------------------------------------------------------------------------------------------------
+  presets(P) {
+    const S = this.S, out = h('div.presets'), note = h('p.mu', {}, P.place.preset && PRESETS[P.place.preset] ? PRESETS[P.place.preset].doc : 'يضبط التربة والسماء والنباتات، وبعضها يبني المكان: بيوتاً أو خياماً أو سواتر.');
+    const apply = (id) => {
+      const p = PRESETS[id];
+      S.edit(() => {
+        // the set of an earlier place goes, the new one comes; whatever the user added by hand stays
+        P.actors = P.actors.filter((a) => !/^set_/.test(a.id));
+        P.place = presetPlace(id, P.place); Object.assign(P.sky, presetSky(id, P.sky)); if (p.ambience) P.ambience = p.ambience;
+        for (const a of presetSet(id, S.lib, P.id)) P.actors.push({ ...a, id: 'set_' + a.id, acts: [] });
+      }, { level: 'world' });
+      S.topBar(); this.render();
+    };
+    for (const [id, p] of Object.entries(PRESETS)) out.appendChild(h('button.ps' + (P.place.preset === id ? '.on' : ''), { type: 'button', title: p.doc, onclick: () => apply(id) }, h('b', {}, p.name), h('span', {}, p.doc)));
+    return h('div', {}, out, note, P.place.preset ? btn('إزالة مباني المكان', () => { S.edit(() => { P.actors = P.actors.filter((a) => !/^set_/.test(a.id)); delete P.place.preset; }, { level: 'world' }); this.render(); }, { ic: 'trash', cls: 'ghost sm' }) : null);
+  }
+
   // --- scene --------------------------------------------------------------------------------------------------------------------
   scene() {
     const S = this.S, P = S.p, many = S.movie.scenes.length > 1, sky = (k, v, live) => { S.edit(() => { P.sky[k] = v; }, { level: 'none', key: 'sky' + k, ui: false }); S.stage.sky.set(P.sky, S.stage.renderer).then(() => (S.dirty = true)); void live; }, pl = (k, v, l = 'world') => S.edit(() => { P.place[k] = v; }, { level: l });
@@ -133,6 +156,7 @@ export class Inspector {
       select('إطار الصورة', [['1.7778', 'عريض 16:9'], ['2.39', 'سينمائي 2.39:1'], ['1.3333', 'كلاسيكي 4:3'], ['0.5625', 'عمودي 9:16'], ['1', 'مربع 1:1']], String(+(+P.aspect).toFixed(4)), (v) => S.edit(() => { P.aspect = +v === 1.7778 ? 16 / 9 : +v; }, { level: 'none' })), check('اهتزاز الكاميرا من الانفجارات', P.shake !== false, (v) => S.edit(() => { P.shake = v; }, { level: 'none' })),
       this.speeds(P),
       h('h3', {}, 'السماء والضوء'), select('السماء', (S.stage.sky.skies || []).map((s) => [s.id, s.name]), P.sky.sky, (v) => sky('sky', v)), slider('اتجاه الشمس', { min: 0, max: 360, step: 1, value: Math.round((P.sky.turn || 0) * DEG), unit: '°', oninput: (v) => sky('turn', v / DEG) }), slider('الليل', { min: 0, max: 1, step: 0.01, value: P.sky.night || 0, oninput: (v) => sky('night', v) }), slider('التعريض', { min: 0.3, max: 3, step: 0.05, value: P.sky.exposure, oninput: (v) => sky('exposure', v) }), slider('الغبار والضباب', { min: 0, max: 2, step: 0.02, value: P.sky.haze, oninput: (v) => sky('haze', v) }),
+      h('h3', {}, 'المكان الجاهز'), this.presets(P),
       h('h3', {}, 'الأرض'), select('التربة', Object.entries(GROUNDS), P.place.ground, (v) => pl('ground', v)), select('صخور المنحدرات', Object.entries(GROUNDS), P.place.rock, (v) => pl('rock', v)), slider('نباتات وصخور', { min: 0, max: 1.5, step: 0.05, value: P.place.scatter, onchange: (v) => pl('scatter', v) }), slider('منطقة مستوية حول المركز', { min: 0, max: 400, step: 10, value: P.place.flatten, unit: 'م', onchange: (v) => pl('flatten', v) }), slider('مبالغة التضاريس', { min: 0.3, max: 3, step: 0.05, value: P.place.relief, unit: '×', onchange: (v) => pl('relief', v) }), check('صور الأقمار على الأرض (إنترنت)', P.place.satellite, (v) => pl('satellite', v)),
       h('h3', {}, 'الصوت العام'), this.sound('أجواء المكان', P.ambience, (v) => S.edit(() => { P.ambience = v; }, { level: 'none' }), { auto: 'صمت', cat: 'ambience' }), slider('مستوى الأجواء', { min: 0, max: 1.5, step: 0.05, value: P.ambienceGain ?? 0.35, onchange: (v) => S.edit(() => { P.ambienceGain = v; }, { level: 'none' }) }), this.sound('موسيقى', P.music, (v) => S.edit(() => { P.music = v; }, { level: 'none' }), { auto: 'بلا موسيقى', cat: 'imported' }), slider('مستوى الموسيقى', { min: 0, max: 1.5, step: 0.05, value: P.musicGain ?? 0.5, onchange: (v) => S.edit(() => { P.musicGain = v; }, { level: 'none' }) }))];
   }

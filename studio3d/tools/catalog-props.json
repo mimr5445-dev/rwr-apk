@@ -1,0 +1,155 @@
+[
+ {
+  "id": "building_a",
+  "kind": "props",
+  "name": "بيت ريفي (طابقان)",
+  "file": "props/building_a.glb",
+  "credit": {
+   "title": "نموذج مولَّد برمجياً في الاستوديو",
+   "author": "Scenario Studio",
+   "license": "MIT",
+   "url": ""
+  },
+  "size": [
+   9,
+   8.4,
+   7.4
+  ]
+ },
+ {
+  "id": "building_b",
+  "kind": "props",
+  "name": "عمارة سكنية (٤ طوابق)",
+  "file": "props/building_b.glb",
+  "credit": {
+   "title": "نموذج مولَّد برمجياً في الاستوديو",
+   "author": "Scenario Studio",
+   "license": "MIT",
+   "url": ""
+  },
+  "size": [
+   11.6,
+   10.4,
+   14.7
+  ]
+ },
+ {
+  "id": "building_c",
+  "kind": "props",
+  "name": "ورشة ومخزن",
+  "file": "props/building_c.glb",
+  "credit": {
+   "title": "نموذج مولَّد برمجياً في الاستوديو",
+   "author": "Scenario Studio",
+   "license": "MIT",
+   "url": ""
+  },
+  "size": [
+   12.6,
+   8.6,
+   5.9
+  ]
+ },
+ {
+  "id": "building_burnt",
+  "kind": "props",
+  "name": "مبنى مهدّم",
+  "file": "props/building_burnt.glb",
+  "credit": {
+   "title": "نموذج مولَّد برمجياً في الاستوديو",
+   "author": "Scenario Studio",
+   "license": "MIT",
+   "url": ""
+  },
+  "size": [
+   11.7,
+   10.5,
+   13
+  ]
+ },
+ {
+  "id": "rubble",
+  "kind": "props",
+  "name": "ركام أنقاض",
+  "file": "props/rubble.glb",
+  "credit": {
+   "title": "نموذج مولَّد برمجياً في الاستوديو",
+   "author": "Scenario Studio",
+   "license": "MIT",
+   "url": ""
+  },
+  "size": [
+   6.8,
+   7.1,
+   1.6
+  ]
+ },
+ {
+  "id": "wall",
+  "kind": "props",
+  "name": "جدار طيني",
+  "file": "props/wall.glb",
+  "credit": {
+   "title": "نموذج مولَّد برمجياً في الاستوديو",
+   "author": "Scenario Studio",
+   "license": "MIT",
+   "url": ""
+  },
+  "size": [
+   7.6,
+   0.7,
+   2.9
+  ]
+ },
+ {
+  "id": "streetlight",
+  "kind": "props",
+  "name": "عمود إنارة",
+  "file": "props/streetlight.glb",
+  "credit": {
+   "title": "نموذج مولَّد برمجياً في الاستوديو",
+   "author": "Scenario Studio",
+   "license": "MIT",
+   "url": ""
+  },
+  "size": [
+   2,
+   0.6,
+   6.5
+  ]
+ },
+ {
+  "id": "fuel_tank",
+  "kind": "props",
+  "name": "خزان وقود",
+  "file": "props/fuel_tank.glb",
+  "credit": {
+   "title": "نموذج مولَّد برمجياً في الاستوديو",
+   "author": "Scenario Studio",
+   "license": "MIT",
+   "url": ""
+  },
+  "size": [
+   8,
+   3.8,
+   4.3
+  ]
+ },
+ {
+  "id": "sandbag_wall",
+  "kind": "props",
+  "name": "سطر أكياس رمل",
+  "file": "props/sandbag_wall.glb",
+  "credit": {
+   "title": "نموذج مولَّد برمجياً في الاستوديو",
+   "author": "Scenario Studio",
+   "license": "MIT",
+   "url": ""
+  },
+  "size": [
+   4.3,
+   0.4,
+   1.1
+  ]
+ }
+]

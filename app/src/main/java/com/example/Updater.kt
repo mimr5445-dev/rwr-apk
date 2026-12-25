@@ -141,7 +141,7 @@ class Updater(private val activity: Activity, private val versions: Versions, pr
     }
 
     private fun visit(job: JSONObject, target: Long) {
-        check(target in FIRST_SIGNED until Versions.codeOf(versions.installed)) { "build $target cannot be opened here" }
+        check(target in FIRST_BUILD until Versions.codeOf(versions.installed)) { "build $target cannot be opened here" }
         val patch = job.optBoolean("patch")
         val file = download(job, if (patch) "patch" else "apk")
         state("prepare")
@@ -319,8 +319,8 @@ class Updater(private val activity: Activity, private val versions: Versions, pr
         private const val TAG = "ScenarioStudio"
         private const val ACTION_STATUS = "com.example.UPDATE_STATUS"
         private const val SOURCE = "https://github.com/mimr5445-dev/rwr-apk/releases/download/"
-        private const val LIST = "https://github.com/mimr5445-dev/rwr-apk/releases/latest/download/releases.json"
-        private const val FIRST_SIGNED = 15L // earlier builds had throw-away keys
+        private const val LIST = "https://github.com/mimr5445-dev/rwr-apk/releases/latest/download/list.json"
+        private const val FIRST_BUILD = 23L // earlier builds are another app to Android
         private const val MAX_SIZE = 1L shl 30
 
         /** The build a release file leads to. A patch names it itself: those for going back belong to the newer release. */

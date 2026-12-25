@@ -40,9 +40,21 @@ export class Soldier {
   }
   setWeapon(gltf, item) {
     this.weapon?.removeFromParent(); this.weapon = null; this.wi = item; if (!gltf) return;
-    const w = new THREE.Group(), g = gltf.scene.clone(true); w.add(g); const b = new THREE.Box3().setFromObject(g); let y = 0, n = 0;
-    g.traverse((o) => { if (o.isMesh) { o.castShadow = true; const a = o.geometry.attributes.position; o.updateWorldMatrix(true, false); for (let i = 0; i < a.count; i += 3) { v1.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); if (v1.x > b.max.x - 0.04) { y += v1.y; n++; } } } });
-    this.tip = new V(b.max.x, n ? y / n : 0.06, 0); this.fore = new V(clamp(b.max.x * 0.5, 0.2, 0.42), (n ? y / n : 0.05) - 0.045, 0); this.wbox = b;
+    const w = new THREE.Group(), g = gltf.scene.clone(true); w.add(g); const b = new THREE.Box3().setFromObject(g);
+    // the bore: the thin part at the front of the model is the barrel, so its own centre line is where the bullet leaves
+    let y = 0, z = 0, n = 0, y0 = 0, z0 = 0, n0 = 0; const len = Math.max(b.max.x - b.min.x, 0.01);
+    g.traverse((o) => {
+      if (!o.isMesh) return; o.castShadow = true; const a = o.geometry.attributes.position; o.updateWorldMatrix(true, false);
+      for (let i = 0; i < a.count; i += 2) {
+        v1.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld);
+        if (v1.x > b.max.x - Math.max(0.05, len * 0.06)) { y += v1.y; z += v1.z; n++; }
+        else if (v1.x > b.min.x + len * 0.3 && v1.x < b.min.x + len * 0.55) { y0 += v1.y; z0 += v1.z; n0++; }
+      }
+    });
+    const ty = n ? y / n : b.max.y - 0.02, tz = n ? z / n : 0;
+    this.tip = new V(b.max.x, ty, tz); this.fore = new V(clamp(b.max.x * 0.5, 0.2, 0.42), ty - 0.045, tz); this.wbox = b;
+    // a barrel that is not quite parallel to the model's own +X (bent or broken imports) still fires along itself
+    this.bore = n0 ? new V(b.max.x - (b.min.x + len * 0.42), ty - y0 / n0, tz - z0 / n0).normalize() : new V(1, 0, 0);
     w.matrixAutoUpdate = false; this.weapon = w; this.object.parent?.add(w);
   }
   get armed() { return !!this.weapon; }
@@ -136,7 +148,11 @@ export class Soldier {
     w.matrix.compose(v1, q3, v2.setScalar(1)); w.matrixWorldNeedsUpdate = true; w.updateMatrixWorld(true);
     if (busy < 0.5) { const p = this.fore.clone().applyMatrix4(w.matrix); c.boneDelta('lHand', q1); p.sub(v2.set(0.075 * k, -0.02 * k, 0).applyQuaternion(q1)); c.bonePos('lHand', v1); if (p.distanceTo(v1) < 0.55) c.ik('lUpperArm', 'lLowerArm', 'lHand', p, new V(0.5, -1, 0).applyQuaternion(this.object.quaternion), 1 - busy); }
   }
-  muzzle(p, d) { if (this.weapon) { p.copy(this.tip).applyMatrix4(this.weapon.matrix); d.set(1, 0, 0).transformDirection(this.weapon.matrix); } else { this.char.bonePos('rHand', p); d.set(0, 0, 1).applyQuaternion(this.object.quaternion); } return p; }
+  muzzle(p, d) {
+    if (this.weapon) { p.copy(this.tip).applyMatrix4(this.weapon.matrix); d.copy(this.bore || v1.set(1, 0, 0)).transformDirection(this.weapon.matrix).normalize(); }
+    else { this.char.bonePos('rHand', p); d.set(0, 0, 1).applyQuaternion(this.object.quaternion); }
+    return p;
+  }
 
   #face(t, ctx) {
     if (!this.char.hasFace) return; let ex = this.def.face || 'neutral', amt = 0.8, talk = 0;

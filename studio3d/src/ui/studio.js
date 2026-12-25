@@ -29,7 +29,7 @@ export const PACES = { soldier: [['crawl', 'زحف', 0.6], ['walk', 'مشي', 1.
 export class Studio {
   constructor(root, lib) {
     this.root = root; this.lib = lib; this.t = 0; this.sel = null; this.undoS = []; this.redoS = []; this.dirty = true; this.pace = { soldier: 'walk', machine: 'mid' }; this.autoKey = false; this.snap = true; this.quality = 0; this.view = { path: true };
-    this.canvas = h('canvas', { 'aria-label': 'مشهد الفيلم' }); this.ov = h('canvas.ov'); this.hint = h('div.hint'); this.note = h('span.note', { role: 'status' });
+    this.canvas = h('canvas', { 'aria-label': 'مشهد الفيلم' }); this.ov = h('canvas.ov'); this.hint = h('div.hint'); this.note = h('span.note', { role: 'status' }); this.guides = false;
     this.top = h('header.top'); this.rail = h('nav.rail', { 'aria-label': 'أدوات' }); this.viewEl = h('main.view', {}, this.canvas, this.ov, this.hint, (this.vt = h('div.vtools')));
     this.el = h('div.studio', {}, this.top, this.rail, this.viewEl); root.append(this.el);
     this.stage = new Stage(this.canvas, lib); this.film = this.stage.film; this.mixer = new Mixer(lib); this.film.ctx.voice = (a, x) => (a.sound ? this.mixer.level(a.sound, x) : null);
@@ -38,7 +38,7 @@ export class Studio {
     addEventListener('visibilitychange', () => { if (document.hidden) { this.pause(); this.saveNow(); } });
     this.stage.ctl.addEventListener('change', () => (this.dirty = true)); this.last = 0; const loop = (n) => { requestAnimationFrame(loop); this.#frame(n); }; requestAnimationFrame(loop);
   }
-  resize() { const r = this.viewEl.getBoundingClientRect(); if (r.width < 10 || r.height < 10) return; this.stage.resize(r.width, r.height, devicePixelRatio); const d = Math.min(devicePixelRatio, 2); this.ov.width = r.width * d; this.ov.height = r.height * d; this.od = d; this.dirty = true; }
+  resize() { const r = this.viewEl.getBoundingClientRect(); if (r.width < 10 || r.height < 10) return; this.stage.resize(r.width, r.height, devicePixelRatio); const d = Math.min(devicePixelRatio, 2); this.ov.width = r.width * d; this.ov.height = r.height * d; this.od = d; this._ovClear = false; this.dirty = true; }
 
   // --- project -------------------------------------------------------------------------------------------------------------
   /** p: a film ({ scenes }) or a project of a single scene */
@@ -49,7 +49,7 @@ export class Studio {
   /** puts one scene of the film on stage; the last picture stays up until it is ready */
   async scene(i, { through } = {}) {
     this.#halt(); while (this.applying) await new Promise((r) => setTimeout(r, 30)); const p = (this.p = this.movie.scenes[i]); this.si = i; this.sel = null; this.t = 0; this.mode = null; this.pending = 0; this.setHint(); this.applying = this.loading = true; this.busy('بناء الموقع');
-    try { await this.stage.world(p, (n) => this.worldNote(n)); this.busy('تحميل النماذج'); this.film.project = p; this.links(); await this.film.sync(); this.report(); } finally { this.applying = this.loading = false; this.busy(null); this.cooked = false; }
+    try { await this.stage.world(p, (n) => this.worldNote(n)); this.busy('تحميل النماذج'); this.film.project = p; this.links(); await this.film.sync(); this.report(); this.mixer.preload(this.film).catch(() => {}); } finally { this.applying = this.loading = false; this.busy(null); this.cooked = false; }
     if (p.cams.length) this.goCam(p.cams[0]); else this.frameAll(); this.setThrough(through ?? !!p.cams.length); this.topBar(); this.ui(); if (this.pending) this.#apply();
   }
   /** what a scene needs to know about its neighbours: how it begins and ends, and where the film music has got to */
@@ -84,8 +84,10 @@ export class Studio {
     if (this.playing) this.pause(); const out = fn(this.p); this.#after(level, ui); return out;
   }
   #snap() { return JSON.stringify({ i: this.si, m: this.movie }); }
-  #after(level, ui = true) { this.links(); const o = { none: 0, act: 1, asset: 2, world: 3 }; this.pending = Math.max(this.pending || 0, o[level]); this.saveSoon(); if (ui) this.ui(); this.dirty = true; if (this.pending >= 2) this.#apply(); }
-  async #apply() { const l = this.pending; this.pending = 0; if (!l) return; if (l === 1) { this.film.compile(); this.dirty = true; this.cooked = false; return; } if (this.applying) { this.pending = Math.max(this.pending, l); return; } this.applying = true; try { if (l === 3) { this.busy('بناء الموقع'); await this.stage.world(this.p, (n) => this.worldNote(n)); } this.busy('تحميل النماذج'); await this.film.sync(); this.report(); } catch (e) { toast('تعذر تحديث المشهد: ' + (e.message || e), true); } finally { this.applying = false; this.busy(null); this.dirty = true; this.cooked = false; this.ui(); if (this.pending) this.#apply(); } }
+  #after(level, ui = true) { this.links(); this.film.cameraDirty(); const o = { none: 0, act: 1, asset: 2, world: 3 }; this.pending = Math.max(this.pending || 0, o[level]); this.saveSoon(); if (ui) this.ui(); this.dirty = true; if (this.pending >= 2) this.#apply(); }
+  async #apply() { const l = this.pending; this.pending = 0; if (!l) return; if (l === 1) { this.film.compile(); this.film.cameraDirty(); this.mixer.preload(this.film).catch(() => {}); this.dirty = true; this.cooked = false; return; } if (this.applying) { this.pending = Math.max(this.pending, l); return; } this.applying = true; try { if (l === 3) { this.busy('بناء الموقع'); await this.stage.world(this.p, (n) => this.worldNote(n)); } this.busy('تحميل النماذج'); await this.film.sync(); this.report(); this.mixer.preload(this.film).catch(() => {}); } catch (e) { toast('تعذر تحديث المشهد: ' + (e.message || e), true); } finally { this.applying = false; this.busy(null); this.dirty = true; this.cooked = false; this.ui(); if (this.pending) this.#apply(); } }
+  /** finish a pending edit before an operation that must see it immediately (play, export, driving) */
+  async flush() { while (this.applying) await new Promise((r) => setTimeout(r, 30)); if (this.pending) await this.#apply(); while (this.applying) await new Promise((r) => setTimeout(r, 30)); }
   history(d) { const A = d < 0 ? this.undoS : this.redoS, B = d < 0 ? this.redoS : this.undoS; if (!A.length) return; const cur = this.#snap(), old = this.p, was = this.si; B.push(cur); const z = JSON.parse(A.pop()); this.movie = z.m; this.si = z.i; this.p = z.m.scenes[z.i]; this.film.project = this.p; if (was !== this.si) { this.sel = null; this.t = 0; } this.t = Math.min(this.t, this.p.duration); this.topBar(); this.lastKey = null; if (this.sel?.type === 'actor') { if (!this.actor()) this.sel = null; else { if (this.sel.act) this.sel.act = this.actor().acts.find((a) => a.id === this.sel.act.id); this.sel.key = null; } } const w = JSON.stringify([old.place, old.sky]) !== JSON.stringify([this.p.place, this.p.sky]); this.#after(w ? 'world' : 'asset'); }
   saveSoon() { clearTimeout(this.st); this.st = setTimeout(() => this.saveNow(), 1200); }
   async saveNow() { if (!this.p) return; clearTimeout(this.st); const M = this.movie, at = Date.now(); try { const m = JSON.parse(JSON.stringify(M)), rec = { id: M.id, at, ...(m.scenes.length > 1 || m.music || m.code || m.scenes[0].speed ? { film: m } : { p: { ...m.scenes[0], id: M.id, name: M.name, ...(m.code && { code: true }) } }) }; if (this.thumbOf !== M.id) { this.thumb = null; this.thumbAt = -1e9; this.thumbOf = M.id; } if (!this.stage.exporting && !this.loading && !this.playing && !this.pilot.on && performance.now() - this.thumbAt > 60000) { this.thumbAt = performance.now(); this.stage.render(this.t); const c = h('canvas', { width: 240, height: 135 }), s = this.canvas, k = Math.min(s.width / 16, s.height / 9); c.getContext('2d').drawImage(s, (s.width - k * 16) / 2, (s.height - k * 9) / 2, k * 16, k * 9, 0, 0, 240, 135); this.thumb = await new Promise((ok) => c.toBlob((b) => { if (!b) return ok(null); const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); }, 'image/jpeg', 0.7)); this.dirty = true; } rec.thumb = this.thumb; await db.put('projects', rec); if (at - (this.keptAt || 0) > 600000) { this.keptAt = at; await keep(M.id, m); } } catch (e) { toast('تعذر حفظ المشروع: مساحة التخزين ممتلئة أو محظورة.', true); console.warn(e); } }
@@ -101,7 +103,8 @@ export class Studio {
   #tools() {
     this.bThrough = btn('', () => { this.stage.through = !this.stage.through; if (this.stage.through && !this.p.cams.length) { this.stage.through = false; toast('أضف لقطة كاميرا أولاً: حرّك المشهد ثم اضغط «كاميرا».'); } this.bThrough.setAttribute('aria-pressed', this.stage.through); this.dirty = true; }, { ic: 'eye', title: 'النظر من كاميرا الفيلم', on: false });
     this.bShow = btn('', () => this.full(!this.wide), { ic: 'full', title: 'ملء الشاشة', on: false });
-    this.vt.append(this.bThrough, btn('', () => this.focusSel(), { ic: 'focus', title: 'التركيز على المحدد' }), this.bShow);
+    this.bGuides = btn('', () => { this.guides = !this.guides; this.bGuides.setAttribute('aria-pressed', this.guides); this.dirty = true; }, { ic: 'frame', title: 'إرشادات التكوين (الثلث الذهبي)', on: false });
+    this.vt.append(this.bThrough, btn('', () => this.focusSel(), { ic: 'focus', title: 'التركيز على المحدد' }), this.bGuides, this.bShow);
   }
   /** The picture alone. The controls lie over it and go away while the film plays; a touch, the button or Back brings everything back. */
   full(on) { this.wide = on; this.el.classList.toggle('show', on); this.bShow.setAttribute('aria-pressed', on); this.bShow.title = on ? 'الخروج من ملء الشاشة' : 'ملء الشاشة'; this.bShow.setAttribute('aria-label', this.bShow.title); this.bShow.replaceChildren(icon(on ? 'x' : 'full')); if (on) { this.setHint(); this.mode = null; } this.wake(); this.resize(); this.tl.render(); }
@@ -114,7 +117,7 @@ export class Studio {
   seek(t) { if (this.playing) this.pause(); this.t = clamp(t, 0, this.p.duration); this.dirty = true; this.tl.head(); }
   async play(reel) {
     if (this.loading) { this.reel = false; return; } if (this.playing || this.starting) return; if (!reel) this.reel = false; this.starting = true; if (this.t >= this.p.duration - 0.05) this.t = 0;
-    if (this.pending) await this.#apply(); const A = this.mixer.ctx; A.resume();
+    await this.flush(); const A = this.mixer.ctx; A.resume();
     try { this.busy('حساب الفيزياء'); while (!this.film.simTo(this.p.duration, 24)) await new Promise((r) => setTimeout(r)); this.busy('تجهيز الصوت'); const ear = this.#ear(), t0 = this.t; const s = await Promise.race([this.mixer.schedule(A, this.film, t0, this.p.duration, ear).catch((e) => (console.warn(e), null)), new Promise((r) => setTimeout(() => r(null), 9000))]); this.busy(null); this.snd = s; this.base = { w: this.film.clock.wall(t0), at: s ? s.start : A.currentTime + 0.02, wall: performance.now() }; this.playing = true; this.ft = []; this.tl.playing(true); this.wake(); } finally { this.starting = false; this.busy(null); }
   }
   pause() { this.reel = false; this.#halt(); }
@@ -122,23 +125,26 @@ export class Studio {
   #ear() { const c = new THREE.PerspectiveCamera(), right = new V(), m = new Map(); const thr = this.stage.through && this.p.cams.length, cp = this.stage.cam.position.clone(), cr = new V(1, 0, 0).applyQuaternion(this.stage.cam.quaternion); return (t) => { if (!thr) return { p: cp, right: cr }; const k = Math.round(t * 20); let e = m.get(k); if (!e) { this.film.camera(clamp(t, 0, this.p.duration), c); e = { p: c.position.clone(), right: right.set(1, 0, 0).applyQuaternion(c.quaternion).clone() }; m.set(k, e); } return e; }; }
   #frame(now) {
     if (!this.p || this.paused || this.stage.exporting || this.loading) return; const S = this.stage, f = this.film; if (this.applying) { S.ctl.update(); if (now - this.last < 100) return; }
-    if (this.pending === 1 && now - (this.lc || 0) > 90) { this.lc = now; this.#apply(); }
+    if (this.pending && !this.applying && now - (this.lc || 0) > 90) { this.lc = now; this.#apply(); }
     if (this.playing) {
       const A = this.mixer.ctx; const el = this.snd && A.state === 'running' ? A.currentTime - this.base.at : (performance.now() - this.base.wall) / 1000; this.t = clamp(f.clock.at(this.base.w + Math.max(0, el)), 0, this.p.duration); this.tl.head(); if (this.t >= this.p.duration - 1e-3) { if (this.reel && this.si < this.movie.scenes.length - 1) { this.#next(); return; } this.pause(); }
-      const d = now - this.last; this.ft.push(d); if (this.ft.length > 24) { const m = this.ft.sort((a, b) => a - b)[12]; this.ft = []; if (m > 46 && S.scale > 0.5) { S.scale = Math.max(0.5, S.scale * 0.8); this.quality = 1; S.resize(S.w, S.h, devicePixelRatio); } }
+      const d = now - this.last; this.ft.push(d); if (this.ft.length > 24) { const m = this.ft.sort((a, b) => a - b)[12]; this.ft = []; if (m > 46) { if (S.scale > 0.5) { S.scale = Math.max(0.5, S.scale * 0.8); this.quality = 1; S.resize(S.w, S.h, devicePixelRatio); } if (!S.slow) { S.slow = 1; S.shadows(1024); } } }
       this.dirty = true;
     } else if (this.pilot.on) { this.pilot.frame(now); this.dirty = true; }
     this.last = now; const moved = S.ctl.enabled && S.ctl.update();
     if (!this.playing && !this.pilot.on && !this.applying) { const ok = f.simTo(this.t, 14); if (!ok) this.dirty = true; else if (!this.cooked) { if (f.simTo(this.p.duration, 5)) this.cooked = true; this.tl.cooked(this.cooked ? this.p.duration : f.sim.i / 60); this.dirty = true; } }
-    if (!this.dirty && !moved) return; this.dirty = false; try { S.render(this.t); this.#overlay(); } catch (e) { if (this.err !== e.message) { this.err = e.message; console.error(e); toast('خطأ في العرض: ' + e.message, true); } }
+    if (!this.dirty && !moved) return; this.dirty = false; try { S.render(this.t, this.playing); this.#overlay(); } catch (e) { if (this.err !== e.message) { this.err = e.message; console.error(e); toast('خطأ في العرض: ' + e.message, true); } }
   }
 
   // --- overlay --------------------------------------------------------------------------------------------------------------
   scr(p, out = {}) { v3.copy(p).project(this.stage.cam); out.x = (v3.x + 1) / 2 * this.stage.w; out.y = (1 - v3.y) / 2 * this.stage.h; out.ok = v3.z < 1 && v3.z > -1; return out; }
   #overlay() {
-    const g = this.ov.getContext('2d'), S = this.stage, W = S.w, H = S.h; g.setTransform(this.od, 0, 0, this.od, 0, 0); g.clearRect(0, 0, W, H); this.hot = []; const thr = S.through && this.p.cams.length;
-    if (thr) { const r = S.frame(); g.save(); g.translate(r.x, r.y); g.beginPath(); g.rect(-1, -1, r.w + 2, r.h + 2); g.clip(); drawOverlay(g, r.w, r.h, this.film, this.t, { clear: false }); g.restore(); return; }
-    if (this.playing || this.el.classList.contains('show')) return; const line = (pts, c, w = 2, dash = []) => { g.strokeStyle = c; g.lineWidth = w; g.setLineDash(dash); g.beginPath(); let up = true; for (const p of pts) { const q = this.scr(p); if (!q.ok) { up = true; continue; } up ? g.moveTo(q.x, q.y) : g.lineTo(q.x, q.y); up = false; } g.stroke(); g.setLineDash([]); };
+    const S = this.stage, thr = S.through && this.p.cams.length;
+    // The free-camera editor hides its overlay while playing; do not clear an already empty canvas every frame.
+    if (!thr && this._ovClear && (this.playing || this.el.classList.contains('show'))) return;
+    const g = this.ov.getContext('2d'), W = S.w, H = S.h; g.setTransform(this.od, 0, 0, this.od, 0, 0); g.clearRect(0, 0, W, H); this.hot = []; this._ovClear = false;
+    if (thr) { const r = S.frame(); g.save(); g.translate(r.x, r.y); g.beginPath(); g.rect(-1, -1, r.w + 2, r.h + 2); g.clip(); drawOverlay(g, r.w, r.h, this.film, this.t, { clear: false, guides: this.guides }); g.restore(); return; }
+    if (this.playing || this.el.classList.contains('show')) { this._ovClear = true; return; } const line = (pts, c, w = 2, dash = []) => { g.strokeStyle = c; g.lineWidth = w; g.setLineDash(dash); g.beginPath(); let up = true; for (const p of pts) { const q = this.scr(p); if (!q.ok) { up = true; continue; } up ? g.moveTo(q.x, q.y) : g.lineTo(q.x, q.y); up = false; } g.stroke(); g.setLineDash([]); };
     const dot = (p, c, label, big) => { const q = this.scr(p); if (!q.ok) return null; const r = big ? 8 : 6; g.beginPath(); g.arc(q.x, q.y, r, 0, 7); g.fillStyle = c; g.fill(); g.lineWidth = 2; g.strokeStyle = '#0b1118'; g.stroke(); if (label) { g.font = '600 11px "IBM Plex Sans Arabic"'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeText(label, q.x, q.y - 12); g.fillStyle = '#fff'; g.fillText(label, q.x, q.y - 12); } return q; };
     const s = this.sel, d = s?.type === 'actor' && this.actor(), r = d && this.rt();
     if (r?.track && r.unit) {

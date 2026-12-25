@@ -2,7 +2,7 @@ import { clamp, hash, rng } from '../lib/util.js';
 import { at } from './track.js';
 import * as THREE from 'three';
 
-const ENGINES = { t72: ['engine_tank', 'tracks'], leopard2: ['engine_tank', 'tracks'], t14: ['engine_tank', 'tracks'], bmp3: ['engine_halftrack', 'tracks'], pzh2000: ['engine_heavy', 'tracks'], tor_m2: ['engine_heavy', 'tracks_chain'], stryker: ['engine_heavy'], mrap: ['engine_truck'], light_utility: ['engine_light'], zu23_technical: ['engine_light'] };
+const ENGINES = { t72: ['engine_tank', 'tracks'], leopard2: ['engine_tank', 'tracks'], t14: ['engine_tank', 'tracks'], t90: ['engine_tank', 'tracks'], abrams: ['engine_turbine', 'tracks'], t34_85: ['engine_tank', 'tracks'], tiger1: ['engine_diesel_2', 'tracks_chain'], bmp3: ['engine_halftrack', 'tracks'], bradley: ['engine_diesel', 'tracks'], m113: ['engine_diesel', 'tracks_chain'], pzh2000: ['engine_heavy', 'tracks'], tor_m2: ['engine_heavy', 'tracks_chain'], stryker: ['engine_heavy'], mrap: ['engine_truck'], btr80: ['engine_diesel_2'], humvee: ['engine_diesel'], grad: ['engine_diesel_2'], cargo_truck: ['engine_truck'], light_utility: ['engine_light'], technical: ['engine_light'], zu23_technical: ['engine_light'], aa23: [], buk: ['engine_heavy'], s400: ['engine_heavy'], sam_launcher: ['engine_truck'], himars: ['engine_diesel'], ballistic: ['engine_diesel_2'], fateh110: ['engine_diesel'] };
 const v = new THREE.Vector3(), r = new THREE.Vector3();
 
 export class Mixer {
@@ -17,6 +17,16 @@ export class Mixer {
   used(film) { const s = new Set(film.audio.map((a) => a.id)); if (film.audio.some((a) => a.boom)) s.add('boom_far'); for (const q of film.rt.values()) if (q.unit && q.it.drive) this.engines(q).forEach((e) => s.add(e)); if ([...film.rt.values()].some((q) => q.type === 'soldier')) for (let i = 1; i < 5; i++) s.add('step_' + i); if (film.project.ambience) s.add(film.project.ambience); if (this.music(film)) s.add(this.music(film).id); return s; }
   /** the music of a scene, or that of the whole film, which goes on from scene to scene */
   music(film) { const p = film.project; return p.music ? { id: p.music, gain: p.musicGain, from: 0 } : film.score || null; }
+  /**
+   * Decode the scene's sounds after compilation, in small batches. The promises are cached by load(),
+   * so playing immediately still shares the same work instead of fetching and decoding it a second time.
+   */
+  preload(film) {
+    return Promise.resolve().then(async () => {
+      const ids = [...this.used(film)].filter((id) => !this.buf.has(id)), idle = () => new Promise((r) => typeof requestIdleCallback === 'function' ? requestIdleCallback(r, { timeout: 400 }) : setTimeout(r, 32));
+      for (let i = 0; i < ids.length; i += 2) { await Promise.all(ids.slice(i, i + 2).map((id) => this.load(id))); await idle(); }
+    });
+  }
 
   /** Lay the soundtrack for [t0,t1] on any audio context, live or offline. ear(t) -> {p, right} */
   async schedule(ctx, film, t0, t1, ear, start) {
@@ -41,7 +51,7 @@ export class Mixer {
         const b = B.get(id); if (!b) return; const trk = /^tracks/.test(id), jet = id === 'engine_jet', rot = id === 'engine_rotor', loud = jet ? 9 : rot ? 5 : q.it.drive === 'ship' ? 6 : 2.2, top = q.it.speed || 20, p = new THREE.Vector3();
         this.#moving(ctx, C, b, q.def.enter || 0, Math.min(q.dead, q.def.exit || 1e9, t1), t0, t1, T, bus, nodes, (t) => { film.position(q, t, p); const h = hear(p, t, loud), s = clamp(at(K.speed, t) / top, 0, 1.3), t2 = t + 0.05; const d2 = film.position(q, t2, new THREE.Vector3()).distanceTo(ear(t2).p), dop = clamp(1 / (1 + (d2 - h.d) / 0.05 / 343), 0.7, 1.5); return { g: h.g * (trk ? s * 1.1 : jet || rot ? 0.85 : 0.36 + 0.5 * s) * (n && !trk ? 0.35 : 0.8), pan: h.pan, lp: h.lp, rate: (trk ? 0.7 + 0.6 * s : jet || rot ? 0.95 + 0.08 * s : 0.8 + 0.62 * s) * dop }; });
       });
-      if (q.type === 'soldier') { const ph = q.unit.phase; let last = Math.floor(ph[0] * 2), R = rng(hash(q.def.id)); for (let i = 1; i < K.N && i / 30 < Math.min(t1, q.dead); i++) { const s = Math.floor(ph[i] * 2); if (s === last) continue; last = s; const t = i / 30; if (t < t0 - 0.3 || K.speed[i] < 0.3) continue; v.set(K.x[i], K.y[i], K.z[i]); const h = hear(v.clone(), t, 0.35); if (h.d > 45) continue; const b = B.get('step_' + (1 + Math.floor(R() * 4))); if (b && ++count < 1400) shot(b, t, { g: h.g * clamp(0.4 + K.speed[i] * 0.16, 0, 1.1), pan: h.pan, lp: h.lp, rate: 0.92 + R() * 0.16 }); } }
+      if (q.type === 'soldier') { const ph = q.unit.phase; let last = Math.floor(ph[0] * 2), R = rng(hash(q.def.id)); for (let i = 1; i < K.N && i / 30 < Math.min(t1, q.dead); i++) { const s = Math.floor(ph[i] * 2); if (s === last) continue; last = s; const t = i / 30; if (t < t0 - 0.3 || K.speed[i] < 0.3) continue; v.set(K.x[i], K.y[i], K.z[i]); const h = hear(v.clone(), t, 0.35); if (h.d > 45) continue; const set = film.project.place?.ground, g = /grass|mud/.test(set || '') ? 'step_grass' : /rock|gravel/.test(set || '') ? 'step_gravel' : /cracked/.test(set || '') ? 'step_stone' : null; const b = (g && B.get(g)) || B.get('step_' + (1 + Math.floor(R() * 4))); if (b && ++count < 1400) shot(b, t, { g: h.g * clamp(0.4 + K.speed[i] * 0.16, 0, 1.1), pan: h.pan, lp: h.lp, rate: 0.92 + R() * 0.16 }); } }
     }
     const am = B.get(film.project.ambience); if (am) { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = am; s.loop = true; g.gain.value = film.project.ambienceGain ?? 0.35; s.connect(g).connect(bus); s.start(start, w0 % am.duration); s.stop(T(t1)); nodes.push(s); }
     const mm = this.music(film), mu = mm && B.get(mm.id), mo = (mm?.from || 0) + w0; if (mu && (mo < mu.duration || mm.loop)) { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = mu; s.loop = !!mm.loop; g.gain.value = mm.gain ?? 0.5; s.connect(g).connect(out); s.start(start, mo % mu.duration); s.stop(T(t1)); nodes.push(s); }

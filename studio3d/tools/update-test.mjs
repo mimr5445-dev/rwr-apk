@@ -8,7 +8,7 @@ const code = () => /versionCode=(\d+)/.exec(sh(`adb shell dumpsys package ${pkg}
 say('install', sh(`adb install -r ${dir}/${fs.readdirSync(dir).find((f) => f.endsWith('.apk'))}`)); const old = code(); say('installed build', old);
 sh('adb shell settings put secure immersive_mode_confirmations confirmed'); sh('adb shell settings put global hide_error_dialogs 1'); sh('adb logcat -c'); start();
 let ev = await open(); if (!ev) fail('the previous release does not start');
-await ev(`studio.edit(p=>{p.name='يبقى بعد التحديث'},{level:'none'});studio.saveNow()`);
+await ev(`studio.edit(p=>{(studio.movie||p).name='يبقى بعد التحديث';p.duration=17},{level:'none'});studio.saveNow()`);
 const list = JSON.stringify(JSON.stringify([{ ...rel, prerelease: false }, prev])), pid = () => sh(`adb shell pidof ${pkg}`), shotOnce = new Set();
 /** Taps a control of Android itself by its text, as the owner would. */
 const nodes = () => { sh('adb shell rm -f /sdcard/ui.xml'); sh('adb shell uiautomator dump /sdcard/ui.xml'); return [...sh('adb shell cat /sdcard/ui.xml').matchAll(/<node [^>]*>/g)].map((m) => ({ text: /text="([^"]*)"/.exec(m[0])?.[1] || '', at: /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(m[0])?.slice(1).map(Number) })); };
@@ -32,13 +32,13 @@ const asked = await until(async () => { const s = await steps(); if (/"error"/.t
 say('question', (await tap(/^(Update|Install)$/i, 120000)) || fail('no question from Android'));
 if (!(await until(async () => code() === String(want), 180000))) fail(`still build ${code()}`); say('updated', old, '->', code());
 await sleep(4000); start(); const now = await open(); if (!now) fail('the updated app does not start'); await sleep(3000); shot('5-updated');
-const name = await now(`studio.p.name`); say('project kept', name); say('info', await now(`StudioHost.appInfo()`)); if (name !== 'يبقى بعد التحديث') fail('the project was lost');
+const name = await now(`(studio.movie||studio.p).name+' '+studio.p.duration`); say('project kept', name); say('info', await now(`StudioHost.appInfo()`)); if (name !== 'يبقى بعد التحديث 17') fail('the project was lost');
 // Back to the release before, inside the app, and forward again from the updates page of that release.
 const running = async (build) => { const e = await until(async () => { const x = await connect(); return x && JSON.parse(await x(`StudioHost.appInfo()`, 20000)).code === Number(build) && x; }, 300000); if (!e) fail(`build ${build} does not run`); const r = await open(); if (!r) fail(`build ${build} does not start`); await sleep(3000); return r; };
 ev = now; await page(); await ev(`document.querySelectorAll('.rel').forEach(d=>d.open=true)`); await sleep(1000); shot('6-can-go-back'); say('offer', await ev(`[...document.querySelectorAll('.rel .act')].map(x=>x.innerText.replace(/\\s+/g,' ')).join(' | ')`));
 if (!(await click(ev, 'الرجوع إلى هذا الإصدار'))) fail('no way back is offered'); await sleep(2000); await click(ev, 'ارجع إليه'); const went = await until(async () => { const s = await steps().catch(() => 'reopened'); return /"error"|"opened"|reopened|undefined/.test(s || 'undefined') && (s || 'reopened'); }, 60000, 300); say('went back', went); if (/"error"/.test(went || '')) fail(went);
-ev = await running(old); shot('7-earlier'); say('earlier release runs', await ev(`StudioHost.appInfo()`), 'installed', code(), 'page is older', await ev(`!document.querySelector('[title="تشغيل وتصدير الكود"]')`), 'project', await ev(`studio.p.name`)); if ((await ev(`studio.p.name`)) !== name) fail('the project is missing in the earlier release');
-await page(); if (!(await click(ev, 'تحديث'))) fail('the earlier release offers no way forward');
-ev = await running(want); shot('8-forward'); say('forward again', await ev(`StudioHost.appInfo()`), await ev(`studio.p.name`)); if ((await ev(`studio.p.name`)) !== name) fail('the project was lost on the way back');
+ev = await running(old); shot('7-earlier'); say('earlier release runs', await ev(`StudioHost.appInfo()`), 'installed', code(), 'page is older', await ev(`!document.querySelector('[title="تشغيل وتصدير الكود"]')`), 'project', await ev(`(studio.movie||studio.p).name+' '+studio.p.duration`)); if ((await ev(`(studio.movie||studio.p).name+' '+studio.p.duration`)) !== name) fail('the project is missing in the earlier release');
+await page(); if (!(await click(ev, 'العودة إلى الإصدار المثبّت')) && !(await click(ev, 'تحديث'))) fail('the earlier release offers no way forward');
+ev = await running(want); shot('8-forward'); say('forward again', await ev(`StudioHost.appInfo()`), await ev(`(studio.movie||studio.p).name+' '+studio.p.duration`)); if ((await ev(`(studio.movie||studio.p).name+' '+studio.p.duration`)) !== name) fail('the project was lost on the way back');
 say('OK');
 process.exit(0);

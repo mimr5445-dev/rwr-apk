@@ -1,5 +1,5 @@
 import { h, btn, sheet, check, fill, toast, icon, ask } from './dom.js';
-import { updates as U, LAST_UNSIGNED, mb } from '../lib/updates.js';
+import { updates as U, mb } from '../lib/updates.js';
 import { openCredits } from './dialogs.js';
 
 const day = (t) => new Date(t).toLocaleDateString('ar-u-nu-latn-ca-gregory', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -17,7 +17,7 @@ function tube() {
 export function openSettings(S) {
   const now = h('div.now'), list = h('div.rels'), me = U.info; let live = null; const open = new Set();
   const go = async (r, save) => { await S.saveNow(); U.start(r, save); };
-  const visit = async (r) => { if (r.code < me.installed && !(await ask('الرجوع إلى إصدار سابق', `سيعمل الاستوديو بالإصدار ${r.version} داخل التطبيق نفسه، بلا حذف شيء. أفلامك باقية، لكن الأفلام متعددة المشاهد والمبنية بالكود لا يعرضها إصدار أقدم من 2.2.0. تعود إلى الإصدار الحالي من هذه الصفحة متى شئت.`, 'ارجع إليه'))) return; go(r); };
+  const visit = async (r) => { if (r.code < me.installed && !(await ask('الرجوع إلى إصدار سابق', `سيعمل الاستوديو بالإصدار ${r.version} داخل التطبيق نفسه، بلا حذف شيء. أفلامك باقية. تعود إلى الإصدار الحالي من هذه الصفحة متى شئت.`, 'ارجع إليه'))) return; go(r); };
   const action = (r) => {
     const j = U.job?.r.tag === r.tag ? U.job : null, p = U.plan(r), newer = me.code && r.code > me.code;
     if (j && U.running) { live = tube(); live.set(j); return h('div.act', {}, live.el, ['download', 'waiting'].includes(j.state) && btn('إيقاف', () => U.cancel(), { cls: 'sm' })); }
@@ -25,7 +25,7 @@ export function openSettings(S) {
     if (!U.host) return h('div.act', {}, h('a.btn', { href: r.apk.url }, icon('save'), h('span', {}, 'تنزيل')), h('span.mu', {}, mb(r.apk.size)));
     const busy = U.running, main = p.here ? btn(r.code === me.installed ? 'العودة إلى الإصدار المثبّت' : 'الرجوع إلى هذا الإصدار', () => visit(r), { ic: 'undo', cls: r.code === me.installed ? 'gn' : '', disabled: busy }) : p.over ? btn('تحديث', () => go(r), { ic: 'save', cls: 'gn', disabled: busy }) : btn('تنزيل', () => go(r, true), { ic: 'save', disabled: busy });
     const size = !p.file ? h('span.mu', {}, 'بلا تنزيل') : p.patch ? h('span', {}, p.here ? 'حجم التنزيل ' : 'حجم التحديث ', h('b', {}, mb(p.file.size)), h('span.mu', {}, ' (التطبيق كاملاً ', mb(r.apk.size), ')')) : h('span', {}, 'الحجم ', h('b', {}, mb(r.apk.size)));
-    const hint = r.code === me.code || p.here ? null : r.code <= LAST_UNSIGNED && !newer ? 'توقيع قديم. لا يُثبّت إلا بعد حذف التطبيق الحالي.' : !newer ? 'إصدار أقدم. لا يُثبّت إلا بعد حذف التطبيق الحالي.' : null;
+    const hint = r.code === me.code || p.here ? null : !newer ? 'إصدار أقدم. لا يُثبّت إلا بعد حذف التطبيق الحالي.' : null;
     return h('div.act', {}, msg, h('div.get', {}, main, size), hint && h('p.mu', {}, hint));
   };
   const card = (r, i) => {
@@ -39,7 +39,7 @@ export function openSettings(S) {
     fill(list, U.list.length ? U.list.map(card) : h('p.mu', {}, U.loading ? 'جارٍ تحميل قائمة الإصدارات' : 'لم تُحمّل قائمة الإصدارات بعد. تحقق من الاتصال ثم اضغط «بحث عن تحديث».'));
   };
   const off = U.on((w) => { if (w === 'progress' && live) live.set(U.job); else draw(); });
-  sheet('الإعدادات والتحديثات', [now, U.host && check('تنبيهي عند صدور إصدار جديد', U.auto, (v) => { U.auto = v; }), list], { wide: true, onclose: () => { off(); S.topBar(); } });
+  sheet('الإعدادات والتحديثات', [now, U.host && check('تنبيهي عند صدور إصدار جديد', U.auto, (v) => { U.auto = v; }), check('إرشادات التكوين (الثلث الذهبي)', !!S.guides, (v) => { S.guides = v; }), list], { wide: true, onclose: () => { off(); S.topBar(); } });
   draw(); U.check();
 }
 

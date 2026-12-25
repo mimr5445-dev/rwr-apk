@@ -30,7 +30,7 @@ concurrency:
 
 env:
   CERT_SHA256: 91909d3dad3f58d2ea003940acc43ca7554e3d87c8a4ecb3c58b3152de9ddc27 # the permanent key; never change it
-  FIRST_SIGNED: 15 # builds before this one had throw-away keys and cannot be updated
+  FIRST_BUILD: 23 # builds before this one have another application id: to Android they are a different app
 
 jobs:
   build:
@@ -103,6 +103,7 @@ jobs:
           BT="$ANDROID_HOME/build-tools/36.0.0"
           "$BT/apksigner" verify --print-certs "$APK" | tee cert.txt
           grep -qi "certificate SHA-256 digest: $CERT_SHA256" cert.txt || { echo "::error::The APK is not signed with the permanent key"; exit 1; }
+          for v in v1 v2 v3; do "$BT/apksigner" verify -v --min-sdk-version 23 "$APK" | grep -q "Verified using $v scheme.*: true" || { echo "::error::No $v signature"; exit 1; }; done
           "$BT/aapt2" dump badging "$APK" | grep -q "versionCode='${{ github.run_number }}'"
           mkdir -p out && cp "$APK" "out/scenario-studio-v${{ steps.plan.outputs.version }}.apk"
 
@@ -115,7 +116,7 @@ jobs:
         run: |
           set -euo pipefail
           N=${{ github.run_number }}
-          jq -r --argjson first "$FIRST_SIGNED" '[.[] | select(.draft or .prerelease | not) | {tag: .tag_name, code: (.tag_name | capture("-build\\.(?<n>[0-9]+)").n | tonumber)} | select(.code >= $first)] | sort_by(-.code) | .[0:6][] | "\(.code) \(.tag)"' releases.json > from.txt
+          jq -r --argjson first "$FIRST_BUILD" '[.[] | select(.draft or .prerelease | not) | {tag: .tag_name, code: (.tag_name | capture("-build\\.(?<n>[0-9]+)").n | tonumber)} | select(.code >= $first)] | sort_by(-.code) | .[0:6][] | "\(.code) \(.tag)"' releases.json > from.txt
           while read -r code tag; do
             rm -rf old && gh release download "$tag" --pattern '*.apk' --dir old < /dev/null
             node studio3d/tools/apk-patch.mjs make old/*.apk out/*.apk "out/update-$code-to-$N.patch"
@@ -198,7 +199,7 @@ jobs:
           TAG: v${{ needs.build.outputs.version }}-build.${{ github.run_number }}
         run: |
           set -euo pipefail
-          { cat "release-notes/$V.md" .github/install-notes.md; printf '\n---\nSHA-256: `%s`\n' "$(sha256sum out-apk/*.apk | cut -d' ' -f1)"; } > notes.md
+          { cat "release-notes/$V.md" .github/install-notes.md; printf '\n---\nالحجم: %s بايت (%s MB)\n\nSHA-256: `%s`\n' "$(stat -c %s out-apk/*.apk)" "$(( ($(stat -c %s out-apk/*.apk) + 500000) / 1000000 ))" "$(sha256sum out-apk/*.apk | cut -d' ' -f1)"; } > notes.md
           gh release create "$TAG" --prerelease --target "$GITHUB_SHA" --title "Scenario Studio $V (build ${{ github.run_number }})" --notes-file notes.md out-apk/*
 
   update:
@@ -252,7 +253,11 @@ jobs:
           set -euo pipefail
           # The app reads this file from the newest release; GitHub's API has a low limit per address.
           gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq --arg tag "$TAG" '[.[] | if .tag_name == $tag then .prerelease = false else . end | select(.draft or .prerelease | not)
-            | {tag_name, draft, prerelease, body, published_at, html_url, assets: [.assets[] | select(.name != "releases.json") | {name, size, digest, browser_download_url}]}]' > releases.json
-          jq -e --arg tag "$TAG" 'any(.[]; .tag_name == $tag and all(.assets[]; .digest))' releases.json > /dev/null
-          gh release upload "$TAG" releases.json
+            | {tag_name, draft, prerelease, body, published_at, html_url, assets: [.assets[] | select(.name | endswith(".json") | not) | {name, size, digest, browser_download_url}]}]' > all.json
+          SPLIT='(.tag_name | capture("-build\\.(?<n>[0-9]+)").n | tonumber) >= $first'
+          jq --argjson first "$FIRST_BUILD" "map(select($SPLIT))" all.json > list.json
+          # Apps from before the change of the application id read this one; the new app cannot be installed over them.
+          jq --argjson first "$FIRST_BUILD" "map(select($SPLIT | not))" all.json > releases.json
+          jq -e --arg tag "$TAG" 'any(.[]; .tag_name == $tag and all(.assets[]; .digest))' list.json > /dev/null
+          gh release upload "$TAG" list.json releases.json
           gh release edit "$TAG" --prerelease=false --latest

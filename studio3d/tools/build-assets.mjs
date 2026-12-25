@@ -140,7 +140,11 @@ const catalog = [];
 for (const it of items) {
   const file = `${it.kind}/${it.id}.glb`, out = path.join(OUT, file);
   const entry = { id: it.id, kind: it.kind, name: it.name, file, ...it.meta, credit: it.credit };
-  if (!only || only.includes(it.id)) {
+  if (it.made) {
+    // modelled by build-modern.mjs / build-ww2.mjs / build-props.mjs; only the catalogue entry is written here
+    if (!fs.existsSync(out)) { console.log(it.id.padEnd(20), 'MISSING — run the build script that makes it'); continue; }
+    console.log(it.id.padEnd(20), (fs.statSync(out).size / 1024 | 0) + 'K (made here)');
+  } else if (!only || only.includes(it.id)) {
     const doc = await io.read(path.join(SRC, it.src));
     if (it.rocketbox) await rocketboxTextures(doc, path.join(SRC, it.rocketbox));
     if (it.surf) surfaceData(doc); else if (it.noColor) dropVertexColors(doc);

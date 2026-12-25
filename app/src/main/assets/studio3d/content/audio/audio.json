@@ -660,6 +660,978 @@
     "author": "yd, opengameart.org",
     "license": "CC0"
    }
+  },
+  {
+   "id": "amb_city",
+   "name": "جو مدينة",
+   "category": "ambience",
+   "file": "audio/amb_city.ogg",
+   "loop": true,
+   "seconds": 25.65,
+   "credit": {
+    "author": "Red Eclipse ambience (redeclipse.net), via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "amb_war",
+   "name": "جبهة بعيدة",
+   "category": "ambience",
+   "file": "audio/amb_war.ogg",
+   "loop": true,
+   "seconds": 21.65,
+   "credit": {
+    "author": "Red Eclipse ambience (redeclipse.net), via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "amb_fire",
+   "name": "حريق مشتعل",
+   "category": "ambience",
+   "file": "audio/amb_fire.ogg",
+   "loop": true,
+   "seconds": 2.7,
+   "credit": {
+    "author": "Red Eclipse ambience (redeclipse.net), via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "amb_night",
+   "name": "رياح ليلية",
+   "category": "ambience",
+   "file": "audio/amb_night.ogg",
+   "loop": true,
+   "seconds": 19.65,
+   "credit": {
+    "author": "Red Eclipse ambience (redeclipse.net), via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "amb_drops",
+   "name": "تنقيط ماء",
+   "category": "ambience",
+   "file": "audio/amb_drops.ogg",
+   "loop": true,
+   "seconds": 11.71,
+   "credit": {
+    "author": "Red Eclipse ambience (redeclipse.net), via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "alarm_2",
+   "name": "إنذار ثانٍ",
+   "category": "ambience",
+   "file": "audio/alarm_2.ogg",
+   "loop": true,
+   "seconds": 3.63,
+   "credit": {
+    "author": "Red Eclipse ambience (redeclipse.net), via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "old_tank_fire",
+   "name": "إطلاق دبابة (قديم)",
+   "category": "fire",
+   "file": "audio/old_tank_fire.ogg",
+   "loop": false,
+   "seconds": 1.8,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "old_artillery",
+   "name": "مدفعية (قديم)",
+   "category": "fire",
+   "file": "audio/old_artillery.ogg",
+   "loop": false,
+   "seconds": 1.2,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "old_artillery_2",
+   "name": "مدفعية ثقيلة (قديم)",
+   "category": "fire",
+   "file": "audio/old_artillery_2.ogg",
+   "loop": false,
+   "seconds": 1.29,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "old_cannon",
+   "name": "مدفع (قديم)",
+   "category": "fire",
+   "file": "audio/old_cannon.ogg",
+   "loop": false,
+   "seconds": 1.24,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "old_cannon_2",
+   "name": "مدفع بعيد (قديم)",
+   "category": "fire",
+   "file": "audio/old_cannon_2.ogg",
+   "loop": false,
+   "seconds": 0.96,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "old_explosion",
+   "name": "انفجار (قديم)",
+   "category": "impact",
+   "file": "audio/old_explosion.ogg",
+   "loop": false,
+   "seconds": 1.03,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "old_explosion_2",
+   "name": "انفجار ثانٍ (قديم)",
+   "category": "impact",
+   "file": "audio/old_explosion_2.ogg",
+   "loop": false,
+   "seconds": 1.11,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "old_explosion_3",
+   "name": "انفجار ثالث (قديم)",
+   "category": "impact",
+   "file": "audio/old_explosion_3.ogg",
+   "loop": false,
+   "seconds": 0.69,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "old_explosion_4",
+   "name": "انفجار رابع (قديم)",
+   "category": "impact",
+   "file": "audio/old_explosion_4.ogg",
+   "loop": false,
+   "seconds": 1.67,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "old_explosion_5",
+   "name": "انفجار خامس (قديم)",
+   "category": "impact",
+   "file": "audio/old_explosion_5.ogg",
+   "loop": false,
+   "seconds": 1.74,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "old_gunfire",
+   "name": "رشاشة (قديم)",
+   "category": "fire",
+   "file": "audio/old_gunfire.ogg",
+   "loop": false,
+   "seconds": 0.46,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "old_gunfire_2",
+   "name": "رشاشة ثانية (قديم)",
+   "category": "fire",
+   "file": "audio/old_gunfire_2.ogg",
+   "loop": false,
+   "seconds": 0.37,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "old_gunfire_3",
+   "name": "رشاشة ثالثة (قديم)",
+   "category": "fire",
+   "file": "audio/old_gunfire_3.ogg",
+   "loop": false,
+   "seconds": 1.3,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "old_missile",
+   "name": "إطلاق صاروخ (قديم)",
+   "category": "fire",
+   "file": "audio/old_missile.ogg",
+   "loop": false,
+   "seconds": 2.05,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "old_missile_2",
+   "name": "إطلاق صاروخ ثانٍ (قديم)",
+   "category": "fire",
+   "file": "audio/old_missile_2.ogg",
+   "loop": false,
+   "seconds": 1.6,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "old_torpedo",
+   "name": "إطلاق طوربيد",
+   "category": "fire",
+   "file": "audio/old_torpedo.ogg",
+   "loop": false,
+   "seconds": 1.38,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "old_torpedo_2",
+   "name": "طوربيد تحت الماء",
+   "category": "fire",
+   "file": "audio/old_torpedo_2.ogg",
+   "loop": false,
+   "seconds": 0.87,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "old_ship_horn",
+   "name": "بوق سفينة",
+   "category": "ambience",
+   "file": "audio/old_ship_horn.ogg",
+   "loop": false,
+   "seconds": 3.0,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "old_jet_takeoff",
+   "name": "إقلاع نفاثة",
+   "category": "engine",
+   "file": "audio/old_jet_takeoff.ogg",
+   "loop": false,
+   "seconds": 1.9,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "old_jet_takeoff_2",
+   "name": "إقلاع نفاثة ثانية",
+   "category": "engine",
+   "file": "audio/old_jet_takeoff_2.ogg",
+   "loop": false,
+   "seconds": 1.89,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "old_order_1",
+   "name": "أمر تحرك ١",
+   "category": "voice",
+   "file": "audio/old_order_1.ogg",
+   "loop": false,
+   "seconds": 0.29,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "old_order_2",
+   "name": "أمر تحرك ٢",
+   "category": "voice",
+   "file": "audio/old_order_2.ogg",
+   "loop": false,
+   "seconds": 0.7,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "old_order_3",
+   "name": "أمر تحرك ٣",
+   "category": "voice",
+   "file": "audio/old_order_3.ogg",
+   "loop": false,
+   "seconds": 0.24,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "old_order_4",
+   "name": "أمر تحرك ٤",
+   "category": "voice",
+   "file": "audio/old_order_4.ogg",
+   "loop": false,
+   "seconds": 0.25,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "old_order_5",
+   "name": "أمر تحرك ٥",
+   "category": "voice",
+   "file": "audio/old_order_5.ogg",
+   "loop": false,
+   "seconds": 0.1,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "old_order_6",
+   "name": "أمر تحرك ٦",
+   "category": "voice",
+   "file": "audio/old_order_6.ogg",
+   "loop": false,
+   "seconds": 0.41,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "old_alert",
+   "name": "تنبيه رادار",
+   "category": "ambience",
+   "file": "audio/old_alert.ogg",
+   "loop": false,
+   "seconds": 0.1,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "old_radar",
+   "name": "نبضة رادار",
+   "category": "ambience",
+   "file": "audio/old_radar.ogg",
+   "loop": false,
+   "seconds": 2.74,
+   "credit": {
+    "author": "مسجل في التطبيق (الإصدارات السابقة)",
+    "license": "bundled"
+   }
+  },
+  {
+   "id": "rifle_2",
+   "name": "بندقية ثانية",
+   "category": "fire",
+   "file": "audio/rifle_2.ogg",
+   "loop": false,
+   "seconds": 0.73,
+   "credit": {
+    "author": "plinkfx, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "rifle_3",
+   "name": "بندقية ثالثة",
+   "category": "fire",
+   "file": "audio/rifle_3.ogg",
+   "loop": false,
+   "seconds": 0.81,
+   "credit": {
+    "author": "plinkfx, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "rifle_4",
+   "name": "بندقية رابعة",
+   "category": "fire",
+   "file": "audio/rifle_4.ogg",
+   "loop": false,
+   "seconds": 0.7,
+   "credit": {
+    "author": "plinkfx, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "mg_burst",
+   "name": "دفعة رشاش",
+   "category": "fire",
+   "file": "audio/mg_burst.ogg",
+   "loop": false,
+   "seconds": 1.01,
+   "credit": {
+    "author": "plinkfx, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "mg_burst_2",
+   "name": "دفعة رشاش ثقيل",
+   "category": "fire",
+   "file": "audio/mg_burst_2.ogg",
+   "loop": false,
+   "seconds": 1.11,
+   "credit": {
+    "author": "plinkfx, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "shotgun",
+   "name": "خرطوش",
+   "category": "fire",
+   "file": "audio/shotgun.ogg",
+   "loop": false,
+   "seconds": 1.17,
+   "credit": {
+    "author": "lavenderdotpet/CC0-Public-Domain-Sounds, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "grenade_launch",
+   "name": "قاذفة قنابل",
+   "category": "fire",
+   "file": "audio/grenade_launch.ogg",
+   "loop": false,
+   "seconds": 0.83,
+   "credit": {
+    "author": "plinkfx, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "grenade_bounce",
+   "name": "ارتداد قنبلة",
+   "category": "impact",
+   "file": "audio/grenade_bounce.ogg",
+   "loop": false,
+   "seconds": 0.64,
+   "credit": {
+    "author": "lavenderdotpet/CC0-Public-Domain-Sounds, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "dryfire",
+   "name": "طقة فارغة",
+   "category": "foley",
+   "file": "audio/dryfire.ogg",
+   "loop": false,
+   "seconds": 0.55,
+   "credit": {
+    "author": "plinkfx, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "weapon_switch",
+   "name": "تبديل سلاح",
+   "category": "foley",
+   "file": "audio/weapon_switch.ogg",
+   "loop": false,
+   "seconds": 0.06,
+   "credit": {
+    "author": "lavenderdotpet/CC0-Public-Domain-Sounds, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "brass",
+   "name": "سقوط ظرف طلقة",
+   "category": "foley",
+   "file": "audio/brass.ogg",
+   "loop": false,
+   "seconds": 0.36,
+   "credit": {
+    "author": "100 CC0 wood & metal sounds, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "breech",
+   "name": "إغلاق مغلاق المدفع",
+   "category": "foley",
+   "file": "audio/breech.ogg",
+   "loop": false,
+   "seconds": 0.72,
+   "credit": {
+    "author": "100 CC0 wood & metal sounds, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "mg_reload",
+   "name": "تلقيم شريط رشاش",
+   "category": "foley",
+   "file": "audio/mg_reload.ogg",
+   "loop": false,
+   "seconds": 0.79,
+   "credit": {
+    "author": "100 CC0 wood & metal sounds, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "rocket_launch",
+   "name": "إطلاق صاروخ قوي",
+   "category": "fire",
+   "file": "audio/rocket_launch.ogg",
+   "loop": false,
+   "seconds": 0.92,
+   "credit": {
+    "author": "lavenderdotpet/CC0-Public-Domain-Sounds, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "rocket_fly",
+   "name": "طيران صاروخ",
+   "category": "flight",
+   "file": "audio/rocket_fly.ogg",
+   "loop": false,
+   "seconds": 1.52,
+   "credit": {
+    "author": "lavenderdotpet/CC0-Public-Domain-Sounds, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "rocket_whoosh",
+   "name": "صفير صاروخ مارّ",
+   "category": "flight",
+   "file": "audio/rocket_whoosh.ogg",
+   "loop": false,
+   "seconds": 0.73,
+   "credit": {
+    "author": "plinkfx, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "flamethrower",
+   "name": "قاذف لهب",
+   "category": "fire",
+   "file": "audio/flamethrower.ogg",
+   "loop": false,
+   "seconds": 0.85,
+   "credit": {
+    "author": "plinkfx, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "boom_huge",
+   "name": "انفجار هائل",
+   "category": "impact",
+   "file": "audio/boom_huge.ogg",
+   "loop": false,
+   "seconds": 4.24,
+   "credit": {
+    "author": "lavenderdotpet/CC0-Public-Domain-Sounds, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "boom_big_2",
+   "name": "انفجار كبير ثانٍ",
+   "category": "impact",
+   "file": "audio/boom_big_2.ogg",
+   "loop": false,
+   "seconds": 2.05,
+   "credit": {
+    "author": "lavenderdotpet/CC0-Public-Domain-Sounds, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "boom_small",
+   "name": "انفجار صغير",
+   "category": "impact",
+   "file": "audio/boom_small.ogg",
+   "loop": false,
+   "seconds": 0.58,
+   "credit": {
+    "author": "lavenderdotpet/CC0-Public-Domain-Sounds, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "grenade_2",
+   "name": "انفجار قنبلة ثانٍ",
+   "category": "impact",
+   "file": "audio/grenade_2.ogg",
+   "loop": false,
+   "seconds": 1.14,
+   "credit": {
+    "author": "lavenderdotpet/CC0-Public-Domain-Sounds, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "boom_low",
+   "name": "دوي بعيد عميق",
+   "category": "impact",
+   "file": "audio/boom_low.ogg",
+   "loop": false,
+   "seconds": 2.49,
+   "credit": {
+    "author": "Kenney sfx-kit (kenney.nl), via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "impact_hard",
+   "name": "ارتطام قوي",
+   "category": "impact",
+   "file": "audio/impact_hard.ogg",
+   "loop": false,
+   "seconds": 0.3,
+   "credit": {
+    "author": "Kenney sfx-kit (kenney.nl), via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "impact_deep",
+   "name": "ارتطام عميق",
+   "category": "impact",
+   "file": "audio/impact_deep.ogg",
+   "loop": false,
+   "seconds": 1.15,
+   "credit": {
+    "author": "Kenney sfx-kit (kenney.nl), via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "impact_metal",
+   "name": "ارتطام صفيح",
+   "category": "impact",
+   "file": "audio/impact_metal.ogg",
+   "loop": false,
+   "seconds": 0.43,
+   "credit": {
+    "author": "100 CC0 wood & metal sounds, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "metal_fall",
+   "name": "سقوط معدن",
+   "category": "impact",
+   "file": "audio/metal_fall.ogg",
+   "loop": false,
+   "seconds": 0.96,
+   "credit": {
+    "author": "100 CC0 wood & metal sounds, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "wood_break",
+   "name": "تحطم خشب",
+   "category": "impact",
+   "file": "audio/wood_break.ogg",
+   "loop": false,
+   "seconds": 0.56,
+   "credit": {
+    "author": "100 CC0 wood & metal sounds, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "crash",
+   "name": "اصطدام عربة",
+   "category": "impact",
+   "file": "audio/crash.ogg",
+   "loop": false,
+   "seconds": 0.93,
+   "credit": {
+    "author": "plinkfx, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "ricochet_2",
+   "name": "ارتداد رصاصة ثانٍ",
+   "category": "impact",
+   "file": "audio/ricochet_2.ogg",
+   "loop": false,
+   "seconds": 0.37,
+   "credit": {
+    "author": "lavenderdotpet/CC0-Public-Domain-Sounds, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "engine_diesel",
+   "name": "محرك ديزل",
+   "category": "engine",
+   "file": "audio/engine_diesel.ogg",
+   "loop": true,
+   "seconds": 0.56,
+   "credit": {
+    "author": "lavenderdotpet/CC0-Public-Domain-Sounds, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "engine_diesel_2",
+   "name": "محرك ديزل ثقيل",
+   "category": "engine",
+   "file": "audio/engine_diesel_2.ogg",
+   "loop": true,
+   "seconds": 0.59,
+   "credit": {
+    "author": "lavenderdotpet/CC0-Public-Domain-Sounds, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "engine_idle",
+   "name": "محرك يعمل في مكانه",
+   "category": "engine",
+   "file": "audio/engine_idle.ogg",
+   "loop": true,
+   "seconds": 0.95,
+   "credit": {
+    "author": "plinkfx, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "engine_start",
+   "name": "تشغيل محرك",
+   "category": "engine",
+   "file": "audio/engine_start.ogg",
+   "loop": false,
+   "seconds": 1.27,
+   "credit": {
+    "author": "plinkfx, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "engine_rev",
+   "name": "تسارع محرك",
+   "category": "engine",
+   "file": "audio/engine_rev.ogg",
+   "loop": false,
+   "seconds": 0.85,
+   "credit": {
+    "author": "plinkfx, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "heli_loop",
+   "name": "مروحية تحلّق",
+   "category": "engine",
+   "file": "audio/heli_loop.ogg",
+   "loop": true,
+   "seconds": 1.03,
+   "credit": {
+    "author": "lavenderdotpet/CC0-Public-Domain-Sounds, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "heli_loop_2",
+   "name": "مروحية هجومية",
+   "category": "engine",
+   "file": "audio/heli_loop_2.ogg",
+   "loop": true,
+   "seconds": 0.92,
+   "credit": {
+    "author": "lavenderdotpet/CC0-Public-Domain-Sounds, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "skid",
+   "name": "صرير فرامل",
+   "category": "engine",
+   "file": "audio/skid.ogg",
+   "loop": false,
+   "seconds": 0.73,
+   "credit": {
+    "author": "plinkfx, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "horn",
+   "name": "بوق عربة",
+   "category": "engine",
+   "file": "audio/horn.ogg",
+   "loop": false,
+   "seconds": 0.39,
+   "credit": {
+    "author": "plinkfx, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "hatch",
+   "name": "فتح بوابة مدرعة",
+   "category": "foley",
+   "file": "audio/hatch.ogg",
+   "loop": false,
+   "seconds": 1.64,
+   "credit": {
+    "author": "100 CC0 wood & metal sounds, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "step_grass",
+   "name": "خطوة عشب",
+   "category": "step",
+   "file": "audio/step_grass.ogg",
+   "loop": false,
+   "seconds": 0.24,
+   "credit": {
+    "author": "plinkfx, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "step_gravel",
+   "name": "خطوة حصى",
+   "category": "step",
+   "file": "audio/step_gravel.ogg",
+   "loop": false,
+   "seconds": 0.21,
+   "credit": {
+    "author": "plinkfx, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "step_stone",
+   "name": "خطوة حجر",
+   "category": "step",
+   "file": "audio/step_stone.ogg",
+   "loop": false,
+   "seconds": 0.25,
+   "credit": {
+    "author": "plinkfx, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "step_metal",
+   "name": "خطوة معدن",
+   "category": "step",
+   "file": "audio/step_metal.ogg",
+   "loop": false,
+   "seconds": 0.69,
+   "credit": {
+    "author": "plinkfx, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "step_water",
+   "name": "خطوة ماء",
+   "category": "step",
+   "file": "audio/step_water.ogg",
+   "loop": false,
+   "seconds": 0.15,
+   "credit": {
+    "author": "plinkfx, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "step_heavy",
+   "name": "خطوة ثقيلة",
+   "category": "step",
+   "file": "audio/step_heavy.ogg",
+   "loop": false,
+   "seconds": 0.9,
+   "credit": {
+    "author": "plinkfx, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "hit_dramatic",
+   "name": "ضربة درامية",
+   "category": "impact",
+   "file": "audio/hit_dramatic.ogg",
+   "loop": false,
+   "seconds": 3.98,
+   "credit": {
+    "author": "freesound.org, via free-sfx-library",
+    "license": "CC0"
+   }
+  },
+  {
+   "id": "hit_cinema",
+   "name": "ضربة سينمائية",
+   "category": "impact",
+   "file": "audio/hit_cinema.ogg",
+   "loop": false,
+   "seconds": 4.0,
+   "credit": {
+    "author": "freesound.org, via free-sfx-library",
+    "license": "CC0"
+   }
   }
  ]
 }

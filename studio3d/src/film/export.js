@@ -1,9 +1,18 @@
 import { Output, Mp4OutputFormat, WebMOutputFormat, BufferTarget, CanvasSource, AudioBufferSource, getFirstEncodableVideoCodec, getFirstEncodableAudioCodec } from 'mediabunny';
 import * as THREE from 'three';
 
-export function drawOverlay(g, W, H, film, t, { clear = true } = {}) {
+export function drawOverlay(g, W, H, film, t, { clear = true, guides = false } = {}) {
   if (clear) g.clearRect(0, 0, W, H);
   if (film.project.bars) { const h = Math.max(0, (H - W / film.project.bars) / 2); g.fillStyle = '#000'; g.fillRect(0, 0, W, h); g.fillRect(0, H - h, W, h); }
+  if (guides) {
+    g.save(); g.direction = 'ltr'; g.lineWidth = Math.max(1, H * 0.0016);
+    g.strokeStyle = 'rgba(255,255,255,.22)';
+    for (let i = 1; i < 3; i++) { const x = W * i / 3, y = H * i / 3; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    g.strokeStyle = 'rgba(255,210,90,.5)'; const gw = W * 0.618, gh = H * 0.618, gx = (W - gw) / 2, gy = (H - gh) / 2; g.strokeRect(gx, gy, gw, gh);
+    g.strokeStyle = 'rgba(120,200,255,.6)'; g.beginPath(); g.arc(W / 2, H / 2, Math.min(W, H) * 0.16, 0, 7); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(W / 2, H / 2, 4, 0, 7); g.fill();
+    g.restore();
+  }
   g.direction = 'rtl'; g.textAlign = 'center';
   for (const e of film.titles(t)) {
     g.globalAlpha = Math.max(0, e.a); g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = H * 0.012; g.fillStyle = '#fff'; const big = e.style === 'title', s = H * (big ? 0.085 : 0.044), y = big ? H * 0.48 : H * 0.87; g.font = `600 ${s}px "IBM Plex Sans Arabic", sans-serif`;

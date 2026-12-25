@@ -5,6 +5,7 @@ import { MotionLibrary, Motion } from '../rig/motion.js';
 import { mapBones } from '../rig/bones.js';
 import { db } from '../lib/store.js';
 import { uid } from '../lib/util.js';
+import { weldParts } from '../lib/merge.js';
 
 export const KINDS = { characters: 'الشخصيات', vehicles: 'المركبات', aircraft: 'الطائرات', ships: 'السفن', props: 'المنشآت والعوائق', weapons: 'الأسلحة', missiles: 'الصواريخ' };
 export const PAINTS = { '': 'الأصلي', '#b59b6e': 'صحراوي', '#5d6647': 'زيتوني', '#3f4a3a': 'غابات', '#7d8287': 'رمادي', '#cfcabb': 'شتوي', '#2f3235': 'أسود ليلي' };
@@ -94,10 +95,38 @@ function armour(m, st, tone) {
   return c;
 }
 
-const _b = new THREE.Box3(), _v = new THREE.Vector3(), _m = new THREE.Matrix4();
+const _b = new THREE.Box3(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _m = new THREE.Matrix4();
+const NAMED = /^(Turret|Gun|Muzzle|Hull|AaRadarBar)$/i, ROTOR = /rotor|prop(eller)?$|^prop/i;
+const isWheel = (o, it) => (it.builtin ? /^wheel/i : /wheel|tire|tyre/i).test(o.name);
+/** the parts of a model that move by themselves, found the same way on the shared template and on every copy */
+/** a node that holds other wheels (Wheels, RunningGear) is not a wheel: welding through it would swallow them all */
+function onlyInner(list) {
+  return list.filter((w) => !list.some((x) => { if (x === w) return false; for (let p = x.o.parent; p; p = p.parent) if (p === w.o) return true; return false; }));
+}
+function movingParts(root, it) {
+  const wheels = [], rotors = [], n = {};
+  root.traverse((o) => {
+    if (NAMED.test(o.name)) n[o.name.toLowerCase()] ??= o;
+    if (isWheel(o, it) && it.kind === 'vehicles') wheels.push({ o });
+    if (ROTOR.test(o.name)) rotors.push({ o });
+  });
+  return { wheels: onlyInner(wheels), rotors: onlyInner(rotors), n };
+}
+const welded = new WeakSet();
+/** weld the shared template once, so every copy of the model starts out with few draw calls instead of many */
+function weldTemplate(gltf, it) {
+  const root = gltf.scene; if (welded.has(root) || it.nodes) return; welded.add(root);
+  const P = movingParts(root, it), keep = new Set([...P.wheels.map((w) => w.o), ...P.rotors.map((r) => r.o), ...Object.values(P.n).filter(Boolean)]);
+  let saved = weldParts(root, keep);
+  for (const w of P.wheels) saved += weldParts(w.o);
+  for (const r of P.rotors) saved += weldParts(r.o);
+  for (const n of Object.values(P.n)) if (n && !n.isMesh) saved += weldParts(n, keep);
+  root.userData.saved = saved;
+}
 export class Machine {
   constructor(gltf, it) {
     this.it = it; this.object = new THREE.Group(); this.body = new THREE.Group(); this.object.add(this.body);
+    weldTemplate(gltf, it);
     const root = this.model = cloneSkinned(gltf.scene); this.body.add(root);
     this.st = { burn: { value: 0 }, paint: { value: new THREE.Color(0.5, 0.4, 0.3) }, paintOn: { value: 0 }, dust: { value: it.kind === 'vehicles' ? 0.55 : 0 } };
     root.updateMatrixWorld(true);
@@ -115,16 +144,36 @@ export class Machine {
         if (it.id === 'uh60' || it.kind === 'props') o.frustumCulled = true;
       }
       const n = o.name;
-      if (/^(Turret|Gun|Muzzle|Hull|AaRadarBar)$/i.test(n)) this.n[n.toLowerCase()] ??= o;
-      if ((it.builtin ? /^wheel/i : /wheel|tire|tyre/i).test(n) && it.kind === 'vehicles') { _b.setFromObject(o); const c = _b.getCenter(new THREE.Vector3()), r = Math.max(_b.max.y - _b.min.y, 0.1) / 2; this.wheels.push({ o, r, c, left: c.x > 0, rest: o.quaternion.clone(), pos: o.position.clone() }); }
-      if (/rotor|prop(eller)?$|^prop/i.test(n)) this.rotors.push({ o, rest: o.quaternion.clone(), axis: /tail/i.test(n) ? 'x' : /main|top/i.test(n) ? 'y' : 'z' });
+      if (NAMED.test(n)) this.n[n.toLowerCase()] ??= o;
+      if (isWheel(o, it) && it.kind === 'vehicles') { _b.setFromObject(o); const c = _b.getCenter(new THREE.Vector3()), r = Math.max(_b.max.y - _b.min.y, 0.1) / 2; this.wheels.push({ o, r, c, left: c.x > 0, rest: o.quaternion.clone(), pos: o.position.clone() }); }
+      if (ROTOR.test(n)) this.rotors.push({ o, rest: o.quaternion.clone(), axis: /tail/i.test(n) ? 'x' : /main|top/i.test(n) ? 'y' : 'z' });
     });
     if (it.nodes) this.#parts(it.nodes, root);
+    // a node that merely holds the wheels (Wheels, RunningGear) is not a wheel itself: turning it would swing the whole assembly
+    this.wheels = onlyInner(this.wheels); this.rotors = onlyInner(this.rotors);
     this.wheels.sort((a, b) => b.c.z - a.c.z);
     const zs = this.wheels.map((w) => w.c.z); this.zMid = zs.length ? (Math.max(...zs) + Math.min(...zs)) / 2 : 0;
     for (const k2 of ['turret', 'gun']) if (this.n[k2]) this.n[k2].userData.rest = this.n[k2].quaternion.clone();
     if (this.n.gun) { this.gunLocal = this.n.gun.position.clone(); }
     this.mats = mats; this.radius = Math.hypot(...this.half);
+    this.weld();
+  }
+  /**
+   * Weld the pieces that never move against each other: one mesh per material instead of one per bolt.
+   * Turret, gun, radar bar, every wheel and every rotor keep their own node and are welded only inside themselves,
+   * so they still turn where they always turned. This is what makes a scene with many vehicles affordable on a phone.
+   */
+  weld() {
+    const keep = new Set(), named = new Set(Object.values(this.n).filter(Boolean));
+    for (const w of this.wheels) keep.add(w.o);
+    for (const r of this.rotors) keep.add(r.o);
+    for (const n of named) keep.add(n);
+    this.saved = 0;
+    this.saved += weldParts(this.model, keep);            // hull, and everything rigidly bolted to it
+    for (const w of this.wheels) this.saved += weldParts(w.o);   // the parts of one wheel, together
+    for (const r of this.rotors) this.saved += weldParts(r.o);
+    for (const n of named) if (n.isObject3D && !n.isMesh) this.saved += weldParts(n, keep); // turret and gun, each on its own
+    return this.saved;
   }
   /** imported models: named parts get a pivot at their own centre so that they turn in place */
   #parts(N, root) {
@@ -139,12 +188,38 @@ export class Machine {
     if (turret) turret.quaternion.setFromAxisAngle(_v.set(0, 1, 0), yaw).premultiply(turret.userData.rest);
     if (gun) gun.quaternion.setFromAxisAngle(_v.set(1, 0, 0), -pitch).premultiply(gun.userData.rest);
   }
-  muzzle(p, d) {
-    const m = this.n.muzzle || this.n.gun;
+  /**
+   * The mouth of the barrel — or of the launch tube — in world space, and the line the projectile leaves along.
+   * o (optional) is the ordnance that is about to be fired; it decides where an unnamed launcher is assumed to be.
+   */
+  muzzle(p, d, o) {
+    const { muzzle, gun, turret } = this.n, up = o ? Machine.elev(o) : 0;
     this.object.updateWorldMatrix(true, true);
-    if (m) { m.getWorldPosition(p); (this.n.gun || m).getWorldDirection(d); }
-    else { p.set(0, this.center[1], this.half[2] * 0.6).applyMatrix4(this.object.matrixWorld); this.object.getWorldDirection(d); }
+    if (muzzle && gun) { // both named: the bore is the line from the trunnion to the mouth, which is right even if the nodes are oddly turned
+      muzzle.getWorldPosition(p); gun.getWorldPosition(_v2); d.copy(p).sub(_v2);
+      if (d.lengthSq() > 1e-8) { d.normalize(); return p; }
+    }
+    if (muzzle) { muzzle.getWorldPosition(p); muzzle.getWorldDirection(d); if (d.lengthSq() > 1e-8) { d.normalize(); return p; } }
+    if (gun) { gun.getWorldDirection(d).normalize(); p.copy(this.#front(gun)).applyMatrix4(gun.matrixWorld); return p; }
+    // nothing is named: take the front of the vehicle, at the height and the tilt the weapon would have
+    const h = this.half, c = this.center, missile = o && (o.mode === 'missile' || o.mode === 'bomb');
+    p.set(0, c[1] + h[1] * (missile ? 0.86 : 0.3), c[2] + h[2] * (missile ? 0.15 : 0.9)).applyMatrix4(this.object.matrixWorld);
+    d.set(0, Math.sin(up), Math.cos(up)).transformDirection(this.object.matrixWorld);
+    if (turret && !missile) { turret.getWorldDirection(_v2); if (_v2.lengthSq() > 1e-8) d.lerp(_v2.normalize(), 0.5).normalize(); }
     return p;
+  }
+  /** how far a launcher without named nodes is tilted up, in radians */
+  static elev(o) { return !o ? 0 : o.mode === 'bomb' ? -0.15 : o.style === 'ballistic' ? 1.2 : o.style === 'sam' ? 0.85 : o.mode === 'arc' ? 0.62 : o.style === 'arc' ? 0.55 : o.mode === 'missile' ? 0.12 : 0.02; }
+  /** the front end of a node's own geometry, in that node's frame: the tip of a barrel when the model has no Muzzle node */
+  #front(node) {
+    if (node.userData.front) return node.userData.front;
+    const inv = new THREE.Matrix4(), m = new THREE.Matrix4(), v = new THREE.Vector3(); let mx = -Infinity;
+    node.updateWorldMatrix(true, true); inv.copy(node.matrixWorld).invert();
+    node.traverse((o) => { if (!o.isMesh) return; const a = o.geometry.attributes.position, st = Math.max(1, Math.floor(a.count / 3000)); m.multiplyMatrices(inv, o.matrixWorld); for (let i = 0; i < a.count; i += st) { v.fromBufferAttribute(a, i).applyMatrix4(m); if (v.z > mx) mx = v.z; } });
+    if (mx === -Infinity) return (node.userData.front = new THREE.Vector3());
+    const top = Math.max(0.02, (mx - -mx) * 0.02); let x = 0, y = 0, n = 0;
+    node.traverse((o) => { if (!o.isMesh) return; const a = o.geometry.attributes.position, st = Math.max(1, Math.floor(a.count / 3000)); m.multiplyMatrices(inv, o.matrixWorld); for (let i = 0; i < a.count; i += st) { v.fromBufferAttribute(a, i).applyMatrix4(m); if (v.z >= mx - top) { x += v.x; y += v.y; n++; } } });
+    return (node.userData.front = new THREE.Vector3(n ? x / n : 0, n ? y / n : 0, mx));
   }
   /** cluster of vertices for collision hulls, in object space */
   points(node = this.model, max = 260) {

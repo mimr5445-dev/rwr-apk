@@ -2,7 +2,7 @@
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 fs.mkdirSync('shots', { recursive: true });
-export const pkg = 'com.aistudio.scenariostudio.rwxkmt', sleep = (ms) => new Promise((r) => setTimeout(r, ms)), T0 = Date.now();
+export const pkg = 'com.mimr5445.scenariostudio', sleep = (ms) => new Promise((r) => setTimeout(r, ms)), T0 = Date.now();
 export const say = (...a) => { const l = `${((Date.now() - T0) / 1000).toFixed(0)}s ${a.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(' ')}`; console.log(l); fs.appendFileSync('shots/report.txt', l + '\n'); };
 export const sh = (c) => { try { return execSync(c, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
 export const shot = (n) => { try { fs.writeFileSync(`shots/${n}.png`, execSync('adb exec-out screencap -p', { maxBuffer: 1 << 28 })); } catch (e) { say('screencap', e.message); } };

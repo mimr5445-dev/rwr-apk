@@ -1,0 +1,217 @@
+[
+ {
+  "id": "abrams",
+  "kind": "vehicles",
+  "name": "دبابة أبرامز M1",
+  "file": "vehicles/abrams.glb",
+  "drive": "tracked",
+  "mass": 62000,
+  "speed": 18,
+  "weapon": "cannon",
+  "paint": true,
+  "length": 9.3,
+  "wheels": 14,
+  "size": [
+   9.3,
+   4,
+   2.9
+  ],
+  "credit": {
+   "title": "نموذج مولَّد برمجياً في الاستوديو",
+   "author": "Scenario Studio",
+   "license": "MIT",
+   "url": ""
+  }
+ },
+ {
+  "id": "t90",
+  "kind": "vehicles",
+  "name": "دبابة T-90",
+  "file": "vehicles/t90.glb",
+  "drive": "tracked",
+  "mass": 46500,
+  "speed": 17,
+  "weapon": "cannon",
+  "paint": true,
+  "length": 9,
+  "wheels": 12,
+  "size": [
+   9,
+   3.8,
+   2.6
+  ],
+  "credit": {
+   "title": "نموذج مولَّد برمجياً في الاستوديو",
+   "author": "Scenario Studio",
+   "license": "MIT",
+   "url": ""
+  }
+ },
+ {
+  "id": "bradley",
+  "kind": "vehicles",
+  "name": "عربة قتال برادلي M2",
+  "file": "vehicles/bradley.glb",
+  "drive": "tracked",
+  "mass": 30000,
+  "speed": 16,
+  "weapon": "autocannon",
+  "paint": true,
+  "length": 7.2,
+  "wheels": 12,
+  "size": [
+   7.2,
+   3.2,
+   3
+  ],
+  "credit": {
+   "title": "نموذج مولَّد برمجياً في الاستوديو",
+   "author": "Scenario Studio",
+   "license": "MIT",
+   "url": ""
+  }
+ },
+ {
+  "id": "m113",
+  "kind": "vehicles",
+  "name": "ناقلة جند مدرعة M113",
+  "file": "vehicles/m113.glb",
+  "drive": "tracked",
+  "mass": 12500,
+  "speed": 15,
+  "weapon": "hmg",
+  "paint": true,
+  "length": 5.4,
+  "wheels": 10,
+  "size": [
+   5.4,
+   2.9,
+   2.5
+  ],
+  "credit": {
+   "title": "نموذج مولَّد برمجياً في الاستوديو",
+   "author": "Scenario Studio",
+   "license": "MIT",
+   "url": ""
+  }
+ },
+ {
+  "id": "btr80",
+  "kind": "vehicles",
+  "name": "مدرعة BTR-80",
+  "file": "vehicles/btr80.glb",
+  "drive": "wheeled",
+  "mass": 13600,
+  "speed": 24,
+  "weapon": "autocannon",
+  "paint": true,
+  "length": 7.5,
+  "wheels": 8,
+  "size": [
+   7.5,
+   2.9,
+   2.6
+  ],
+  "credit": {
+   "title": "نموذج مولَّد برمجياً في الاستوديو",
+   "author": "Scenario Studio",
+   "license": "MIT",
+   "url": ""
+  }
+ },
+ {
+  "id": "humvee",
+  "kind": "vehicles",
+  "name": "همفي عسكرية",
+  "file": "vehicles/humvee.glb",
+  "drive": "wheeled",
+  "mass": 3800,
+  "speed": 30,
+  "weapon": "hmg",
+  "paint": true,
+  "length": 5,
+  "wheels": 4,
+  "size": [
+   5,
+   2.3,
+   2.2
+  ],
+  "credit": {
+   "title": "نموذج مولَّد برمجياً في الاستوديو",
+   "author": "Scenario Studio",
+   "license": "MIT",
+   "url": ""
+  }
+ },
+ {
+  "id": "grad",
+  "kind": "vehicles",
+  "name": "راجمة BM-21 غراد",
+  "file": "vehicles/grad.glb",
+  "drive": "wheeled",
+  "mass": 13700,
+  "speed": 22,
+  "weapon": "rocket",
+  "paint": true,
+  "length": 8.2,
+  "wheels": 6,
+  "size": [
+   8.2,
+   2.7,
+   3.2
+  ],
+  "credit": {
+   "title": "نموذج مولَّد برمجياً في الاستوديو",
+   "author": "Scenario Studio",
+   "license": "MIT",
+   "url": ""
+  }
+ },
+ {
+  "id": "technical",
+  "kind": "vehicles",
+  "name": "بيكوب مسلح (تقني)",
+  "file": "vehicles/technical.glb",
+  "drive": "wheeled",
+  "mass": 2400,
+  "speed": 28,
+  "weapon": "cannon",
+  "paint": true,
+  "length": 5.3,
+  "wheels": 4,
+  "size": [
+   5.3,
+   2.2,
+   2.2
+  ],
+  "credit": {
+   "title": "نموذج مولَّد برمجياً في الاستوديو",
+   "author": "Scenario Studio",
+   "license": "MIT",
+   "url": ""
+  }
+ },
+ {
+  "id": "aa23",
+  "kind": "vehicles",
+  "name": "مدفع مضاد للطائرات 23 مم",
+  "file": "vehicles/aa23.glb",
+  "drive": "static",
+  "mass": 950,
+  "speed": 0,
+  "weapon": "autocannon",
+  "paint": true,
+  "length": 3.4,
+  "size": [
+   3.4,
+   2.4,
+   1.9
+  ],
+  "credit": {
+   "title": "نموذج مولَّد برمجياً في الاستوديو",
+   "author": "Scenario Studio",
+   "license": "MIT",
+   "url": ""
+  }
+ }
+]
