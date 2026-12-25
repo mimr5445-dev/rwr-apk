@@ -136,14 +136,54 @@ export class FX {
     this.commit(E); this.flashes.push({ t, p: at(t).clone().add(new THREE.Vector3(0, size, 0)), i: 60 * size, d: end - t, c: 0xff8030, hold: true, at });
   }
 
-  /** muzzle blast. power 0.2 rifle … 8 tank gun */
+  /**
+   * Muzzle blast. power 0.2 rifle … 8 tank gun. p is the mouth of the barrel, d the line the bore points along:
+   * the flame is a cone standing on the muzzle, the smoke is driven forward out of it, small arms throw their brass.
+   */
   muzzle(E, t, p, d, power, seed) {
-    const R = rng(seed), rn = (a) => (R() * 2 - 1) * a, s = power;
-    E.add('glow', { p: [p.x + d.x * s * 0.25, p.y + d.y * s * 0.25, p.z + d.z * s * 0.25], t, life: 0.045 + 0.012 * s, s0: 0.75 * s + 0.12, s1: 0.4 * s, c: [5, 3, 1.3] });
-    for (let i = 0; i < 3 + s * 2; i++) E.add('streak', { p: [p.x, p.y, p.z], v: [d.x * 14 * s ** 0.5 + rn(3), d.y * 14 * s ** 0.5 + rn(3), d.z * 14 * s ** 0.5 + rn(3)], t, life: 0.05 + 0.02 * s, s0: 0.1 * s + 0.02, s1: 0.02, drag: 4, g: 0, c: [5, 2.6, 0.9], streak: 3 });
-    const n = s > 1 ? Math.round(8 + s * 4) : 1;
-    for (let i = 0; i < n; i++) E.add('smoke', { p: [p.x, p.y, p.z], v: [d.x * (4 + R() * 9) * s ** 0.6 + rn(s), d.y * 6 * s ** 0.6 + rn(s * 0.5) + 0.3, d.z * (4 + R() * 9) * s ** 0.6 + rn(s)], t: t + 0.015, life: s > 1 ? 1.4 + R() * 2.4 : 0.5, s0: 0.12 * s + 0.06, s1: s > 1 ? s * (0.6 + R() * 0.7) : 0.6, drag: 3.2, g: -0.3, rot: rn(3), c: [0.72, 0.7, 0.67], a: s > 1 ? 0.5 : 0.13, ph: R() });
-    if (s > 0.8) this.flashes.push({ t, p: new THREE.Vector3(p.x, p.y, p.z), i: 90 * s * s, d: 0.09, c: 0xffc080 });
+    const R = rng(seed), rn = (a) => (R() * 2 - 1) * a, s = power, big = s > 1;
+    const at = (k, o = 0) => [p.x + d.x * k, p.y + d.y * k + o, p.z + d.z * k], u = 0.125 * s + 0.055; // u: half the width of the flame, in metres
+    // the white-hot core, standing on the muzzle, and the cone of flame along the bore
+    E.add('glow', { p: at(u * 0.5), t, life: 0.05 + 0.014 * s, s0: u * 1.2, s1: u * 0.55, c: [6, 3.6, 1.6] });
+    const jets = big ? 8 : 2;
+    for (let i = 0; i < jets; i++) {
+      const k = (i + 0.5) / jets, r = u * (1.05 - 0.62 * k);
+      E.add('glow', { p: at(u * (1.1 + k * 2.6)), t: t + 0.004 * i, life: 0.05 + 0.015 * s * (1 - k * 0.5), s0: r * 1.15, s1: r * 0.45, c: [5 - 2.2 * k, 2.6 - 1.3 * k, 0.9 - 0.5 * k] });
+    }
+    for (let i = 0; i < 3 + s * 2; i++) { // sparks, thrown forward in a narrow cone, not in every direction
+      const c = 1.4 + R() * 1.2, sp = 12 * s ** 0.5;
+      E.add('streak', { p: at(u * 0.4), v: [(d.x + rn(0.14) * c) * sp, (d.y + rn(0.14) * c) * sp, (d.z + rn(0.14) * c) * sp], t, life: 0.04 + 0.02 * s, s0: 0.03 * s + 0.012, s1: 0.008, drag: 5, g: 0, c: [5, 2.6, 0.9], streak: 4 });
+    }
+    const n = big ? Math.round(12 + s * 5) : 2;
+    for (let i = 0; i < n; i++) { // powder smoke: it leaves the bore first and only then spreads and rises
+      const f = (2 + R() * 6) * s ** 0.6, spr = big ? 0.2 + R() * 0.4 : 0.3 + R() * 0.4;
+      E.add('smoke', { p: at(u * (0.4 + R() * 1.4)), v: [d.x * f + rn(s * spr * 0.5), d.y * f + rn(s * spr * 0.25) + 0.25, d.z * f + rn(s * spr * 0.5)], t: t + 0.012, life: big ? 1.2 + R() * 2.2 : 0.45 + R() * 0.5, s0: 0.08 * s + 0.05, s1: big ? s * (0.26 + R() * 0.3) : 0.18 + s * 0.45, drag: 3.4, g: -0.3, rot: rn(3), c: [0.72, 0.7, 0.67], a: big ? 0.5 : 0.16, ph: R() });
+    }
+    if (!big) { // spent case, flicked out to the right of the weapon, and a wisp of smoke from the breech
+      const rx = -d.z, rz = d.x, l = Math.hypot(rx, rz) || 1;
+      if (s > 0.18) E.add('clod', { p: at(-0.1, 0.02), v: [(rx / l) * (1.1 + R() * 0.7), 1.5 + R() * 1.2, (rz / l) * (1.1 + R() * 0.7)], t: t + 0.03, life: 0.9, s0: 0.018, s1: 0.014, drag: 0.5, g: 9.81, rot: rn(3), spin: rn(22), c: [0.62, 0.45, 0.14] });
+      E.add('smoke', { p: at(-0.12), v: [d.x * 0.5 + rn(0.15), 0.35 + R() * 0.3, d.z * 0.5 + rn(0.15)], t: t + 0.05, life: 0.7 + R() * 0.7, s0: 0.05, s1: 0.34, drag: 2.4, g: -0.15, rot: rn(3), c: [0.78, 0.77, 0.75], a: 0.16, ph: R() });
+    }
+    if (s > 0.8) this.flashes.push({ t, p: new THREE.Vector3(p.x + d.x * u * 2, p.y + d.y * u * 2, p.z + d.z * u * 2), i: 70 * s * s, d: 0.09, c: 0xffc080 });
+  }
+  /** the blast that comes out of the back of a launch tube, and the dust it raises */
+  backblast(E, t, p, d, size, seed) {
+    const R = rng(seed), rn = (a) => (R() * 2 - 1) * a, s = size, at = (k) => [p.x - d.x * k, p.y - d.y * k, p.z - d.z * k];
+    const u = 0.1 * s + 0.05;
+    E.add('glow', { p: at(u * 1.2), t, life: 0.07 + 0.02 * s, s0: u * 2.2, s1: u * 0.9, c: [5, 3.1, 1.3] });
+    for (let i = 0; i < 10; i++) { const k = R(); E.add('smoke', { p: at(u * (1 + k * 2)), v: [-d.x * (3 + R() * 7) * s ** 0.5 + rn(s * 0.5), -d.y * 2 + 0.4 + R() * 1.2, -d.z * (3 + R() * 7) * s ** 0.5 + rn(s * 0.5)], t: t + R() * 0.06, life: 1.6 + R() * 2.4, s0: u * 1.2, s1: u * (3 + R() * 3), drag: 2.8, g: -0.2, rot: rn(3), c: [0.8, 0.78, 0.74], a: 0.42, ph: R() }); }
+    this.flashes.push({ t, p: new THREE.Vector3(...at(u * 2)), i: 30 * s * s, d: 0.12, c: 0xffb070 });
+  }
+  /** the jet of a rocket motor at the nozzle, burning from the first frame of the launch */
+  nozzle(E, t, t1, pos, back, size) {
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), step = 0.016;
+    for (let s = t; s < t1; s += step) {
+      pos(s, a); pos(s + 0.02, b); b.sub(a); const l = b.length(); if (l < 1e-6) continue; b.multiplyScalar(1 / l);
+      const k = 1 - Math.min(1, (s - t) / Math.max(t1 - t, 1e-3)) * 0.35;
+      E.add('glow', { p: [a.x - b.x * size * 1.1, a.y - b.y * size * 1.1, a.z - b.z * size * 1.1], v: [0, 0, 0], t: s, life: step * 2, s0: size * 1.5 * k, s1: size * 0.9 * k, drag: 0.001, c: [6, 3.4, 1.4] });
+      E.add('glow', { p: [a.x - b.x * size * 2.2, a.y - b.y * size * 2.2, a.z - b.z * size * 2.2], v: [0, 0, 0], t: s, life: step * 1.6, s0: size * 0.9 * k, s1: size * 0.5 * k, drag: 0.001, c: [4.2, 1.7, 0.5] });
+    }
+    void back;
   }
   /** back-blast and dust kicked up by a heavy shot or launch */
   dustKick(E, t, p, size, seed, col = [0.62, 0.52, 0.4], n = 22) {

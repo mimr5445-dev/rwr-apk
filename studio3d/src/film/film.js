@@ -157,20 +157,26 @@ export class Film {
 
   on_shot(e, push, E) {
     const { r, a, o, t } = e; if (t >= r.dead) return;
-    this.pose(r, t); const p = new V(), d = new V(); r.unit.muzzle(p, d); const seed = e.seed, R = rng(seed), tg = new V(), has = this.targetOf(a.target, t, tg); if (!has) tg.copy(p).addScaledVector(d, 300);
+    this.pose(r, t); const p = new V(), d = new V(); r.unit.muzzle(p, d, o); const seed = e.seed, R = rng(seed), tg = new V(), has = this.targetOf(a.target, t, tg); if (!has) tg.copy(p).addScaledVector(d, 300);
+    // nothing starts inside the barrel: the shot begins where the bore ends, a missile with its nose already clear of the tube
+    p.addScaledVector(d, o.mode === 'missile' ? Math.max(0.2, o.len || 1) : o.mode === 'bomb' ? (o.len || 1) * 0.5 : o.mode === 'bullet' ? 0.06 : 0.25);
     const dist = p.distanceTo(tg), own = r.def.sounds || {}; r.shots.push({ t, k: o.recoil || 0 });
     if (o.sound && !(o.mode === 'bomb')) this.audio.push({ t, id: own.launch || o.sound, p: p.clone(), g: o.mode === 'bullet' ? 0.8 : 1.15, loud: o.power > 3 ? 3 : 1, rate: 0.96 + R() * 0.08 });
+    // what the gun itself does afterwards: the case is thrown out, the breech closes again
+    if (!own.launch && r.type === 'soldier' && o.mode === 'bullet') this.audio.push({ t: t + 0.3 + R() * 0.25, id: 'brass', p: p.clone(), g: 0.3, near: 22 });
+    else if (!own.launch && o.mode !== 'missile' && o.power > 3) this.audio.push({ t: t + 0.45 + R() * 0.2, id: 'breech', p: p.clone(), g: 0.5, near: 45 });
+    else if (!own.launch && o.mode === 'missile') this.audio.push({ t: t + 0.06, id: 'rocket_whoosh', p: p.clone(), g: 0.5, near: 90, cut: 1.4 });
     if (o.power) this.fx.muzzle(E, t, p, d, o.power * (r.type === 'soldier' ? 1 : 1), seed); if (o.power > 3) this.fx.dustKick(E, t, { x: p.x, y: this.ground(p.x, p.z), z: p.z }, 3.2, seed, this.dust);
     const lead = (sp) => { let T = dist / sp; for (let i = 0; i < 4; i++) { this.targetOf(a.target, t + T, tg) || 0; T = Math.max(p.distanceTo(tg) / sp, 0.02); } return T; };
     if (o.mode === 'bullet') {
       const spread = (r.type === 'soldier' ? 0.0045 : 0.006) * (a.spread ?? 1), T = lead(o.v0), hitN = 2 + Math.floor(R() * 3), straight = has && a.target?.a && a.lethal !== false && (e.n + 1) % hitN === 0;
       const to = tg.clone(); if (!straight) to.add(v1.set((R() - 0.5), (R() - 0.35) * 0.7, (R() - 0.5)).multiplyScalar(dist * spread * 4 + 0.5));
       const gy = this.ground(to.x, to.z); let hitGround = false; if (!straight && a.target?.a) { const u = v2.copy(to).sub(p).normalize(); to.addScaledVector(u, 14 + R() * 25); const gy2 = this.ground(to.x, to.z); if (u.y < 0 || to.y < gy2 + 0.6) { to.y = gy2; hitGround = true; } } else if (!straight) { to.y = Math.max(gy, to.y - 0.5); hitGround = to.y - gy < 0.6; if (hitGround) to.y = gy; }
-      const Tt = Math.max(p.distanceTo(to) / o.v0, 0.02); if (e.n % (o === ORDNANCE.lmg || o === ORDNANCE.hmg ? 3 : 5) === 0 && dist > 15) this.fx.tracer(E, t + 0.006, t + 0.006 + Tt * 0.98, p, to, r.def.tracer === 'green' ? [1.2, 6, 1.6] : [6, 2.4, 0.8], 0.045);
+      const Tt = Math.max(p.distanceTo(to) / o.v0, 0.02); if (e.n % (o === ORDNANCE.lmg || o === ORDNANCE.hmg ? 3 : 5) === 0 && dist > 15) this.#trace(E, t + 0.006, Tt * 0.98, p, d, to, r.def.tracer === 'green' ? [1.2, 6, 1.6] : [6, 2.4, 0.8], 0.045);
       push({ t: t + Tt, k: 'bullet', p: to, r: straight ? this.rt.get(a.target.a) : null, dir: v1.copy(to).sub(p).normalize().clone(), seed, dirt: hitGround, heavy: o === ORDNANCE.hmg });
     } else if (o.mode === 'direct') {
       const T = lead(o.v0), to = tg.clone(); if (o.kg < 1) to.add(v1.set(R() - 0.5, (R() - 0.4) * 0.5, R() - 0.5).multiplyScalar(1 + dist * 0.006)); to.y = Math.max(to.y, this.ground(to.x, to.z));
-      this.fx.tracer(E, t + 0.01, t + 0.01 + T, p, to, [7, 3, 1], o.kg > 1 ? 0.16 : 0.08); push({ t: t + T, k: 'boom', p: to, kg: o.kg, by: r, hit: a.target?.a, snd: own.impact || o.hit, seed });
+      this.#trace(E, t + 0.01, T, p, d, to, [7, 3, 1], o.kg > 1 ? 0.16 : 0.08); push({ t: t + T, k: 'boom', p: to, kg: o.kg, by: r, hit: a.target?.a, snd: own.impact || o.hit, seed });
     } else if (o.mode === 'arc') {
       let T = this.#arcT(Math.hypot(tg.x - p.x, tg.z - p.z), o); this.targetOf(a.target, t + T, tg); const to = tg.clone().add(v1.set(R() - 0.5, 0, R() - 0.5).multiplyScalar((a.spread ?? 1) * (6 + dist * 0.008))); to.y = this.ground(to.x, to.z); T = this.#arcT(Math.hypot(to.x - p.x, to.z - p.z), o);
       if (o.whistle && T > 1.6) this.audio.push({ t: t + T - 1.5, id: 'incoming', p: to.clone(), g: 0.8, cut: 1.5 }); this.#shell(t, T, p.clone(), to, 'missile', 0.75, null); push({ t: t + T, k: 'boom', p: to, kg: o.kg, by: r, snd: own.impact || o.hit, seed });
@@ -181,11 +187,24 @@ export class Film {
       let T = Math.max(dist / o.speed * (o.style === 'ballistic' ? 2.1 : o.style === 'arc' ? 1.35 : 1.15), 0.5); const sp = a.speed || 1;
       for (let i = 0; i < 4; i++) { this.targetOf(a.target, t + T, tg); T = Math.max(p.distanceTo(tg) / (o.speed * sp) * (o.style === 'ballistic' ? 2.1 : o.style === 'arc' ? 1.35 : 1.15), o.style === 'direct' ? 0.35 : 1.6); }
       const to = tg.clone(); if (!a.target?.a) to.y = Math.max(to.y, this.ground(to.x, to.z)); if (!o.air && a.spread) to.add(v1.set(R() - 0.5, 0, R() - 0.5).multiplyScalar(a.spread * 20));
-      const path = this.#route(o, p.clone(), d.clone(), to, r), obj = this.#shell(t, T, path, to, o.model, o.len, r); r.launches.push(t);
-      if (o.back) this.fx.dustKick(E, t, { x: p.x - d.x * 2.4, y: this.ground(p.x, p.z), z: p.z - d.z * 2.4 }, 1.6, seed, this.dust, 12); else if (r.it.kind !== 'aircraft') this.fx.dustKick(E, t, { x: p.x - d.x * 5, y: this.ground(p.x, p.z), z: p.z - d.z * 5 }, 4.5, seed, this.dust, 34);
-      this.fx.trail(t, t + T, obj.pos, o.size, seed, o.style === 'cruise' ? 3 : o.style === 'ballistic' ? T * 0.6 : 1e9); this.audio.push({ t: t + 0.12, id: 'rocket_burn', follow: obj.pos, dur: T - 0.12, g: 0.8, loop: true, loud: 2 });
+      const path = this.#route(o, p.clone(), d.clone(), to, r), obj = this.#shell(t, T, path, to, o.model, o.len, r, false, true); r.launches.push(t);
+      // it leaves the tube under its own power: the motor burns at the nozzle from the first frame, the tube blows out behind
+      const blast = o.back ? 1.1 : clamp((o.len || 1) * 0.55, 1, 3);
+      this.fx.muzzle(E, t, p, d, clamp((o.size || 0.4) * 2.6, 0.7, 3.2), seed); // the tongue of flame that comes out of the tube first
+      this.fx.nozzle(E, t, t + Math.min(T, o.style === 'ballistic' ? 4 : 2.2), obj.tail, o.size, o.size);
+      if (o.back) { this.fx.backblast(E, t, p, d, blast, seed); this.fx.dustKick(E, t, { x: p.x - d.x * 2.4, y: this.ground(p.x, p.z), z: p.z - d.z * 2.4 }, 1.6, seed, this.dust, 12); }
+      else if (r.it.kind !== 'aircraft') { this.fx.backblast(E, t, p, d, blast * 1.4, seed); this.fx.dustKick(E, t, { x: p.x - d.x * 5, y: this.ground(p.x, p.z), z: p.z - d.z * 5 }, 4.5, seed, this.dust, 34); }
+      this.fx.trail(t, t + T, obj.tail, o.size, seed, o.style === 'cruise' ? 3 : o.style === 'ballistic' ? T * 0.6 : 1e9); this.audio.push({ t: t + 0.12, id: 'rocket_burn', follow: obj.pos, dur: T - 0.12, g: 0.8, loop: true, loud: 2 });
       push({ t: t + T, k: 'boom', p: to, kg: a.kg || o.kg, by: r, hit: a.target?.a, snd: own.impact || o.hit, seed, air: o.air });
     }
+  }
+  /** a tracer that leaves along the bore and only then comes round onto the line of sight */
+  #trace(E, t, T, p, d, to, col, w) {
+    const L = p.distanceTo(to); if (L < 1e-3) return;
+    const k = d.dot(v1.copy(to).sub(p).multiplyScalar(1 / L)), bend = Math.acos(clamp(k, -1, 1));
+    if (bend < 0.035 || L < 2) { this.fx.tracer(E, t, t + T, p, to, col, w); return; }
+    const m = p.clone().addScaledVector(d, Math.min(L * 0.22, 2.5 + L * 0.03)), T1 = Math.max(p.distanceTo(m) * T / L, 0.012);
+    this.fx.tracer(E, t, t + T1, p, m, col, w * 1.25); this.fx.tracer(E, t + T1, t + T, m, to, col, w);
   }
   #route(o, p0, d, p3, r) {
     const L = p0.distanceTo(p3), p1 = p0.clone(), p2 = p3.clone(), dir = p3.clone().sub(p0).normalize();
@@ -197,11 +216,13 @@ export class Film {
     return new THREE.CubicBezierCurve3(p0, p1, p2, p3);
   }
   /** visible projectile; path = curve (powered flight) or start point (free fall) */
-  #shell(t, T, path, to, model, len, by, bomb) {
+  #shell(t, T, path, to, model, len, by, bomb, accel) {
     const g = this.mm?.[model], obj = new THREE.Group(); let L = 1;
     if (g) { const m = g.scene.clone(true), b = new THREE.Box3().setFromObject(m), s = b.getSize(new V()), c = b.getCenter(new V()); L = Math.max(s.x, s.y, s.z); m.position.sub(c); const h = new THREE.Group(); h.add(m); if (s.x === L) h.rotation.y = -Math.PI / 2; else if (s.y === L) h.rotation.x = Math.PI / 2; h.scale.setScalar(len / L); obj.add(h); }
-    const pos = path.isCurve || path.getPoint ? (s, o = new V()) => { const u = clamp((s - t) / T, 0, 1); return path.getPoint(clamp((u + 1.1 * u * u) / 2.1, 0, 1), o); } : (s, o = new V()) => { const u = clamp((s - t) / T, 0, 1), k = s - t; return bomb ? o.set(lerp(path.x, to.x, u), path.y + (to.y - path.y) * u * u, lerp(path.z, to.z, u)) : o.set(lerp(path.x, to.x, u), lerp(path.y, to.y, u) + 0.5 * G * clamp(k, 0, T) * (T - clamp(k, 0, T)), lerp(path.z, to.z, u)); };
-    obj.visible = false; this.root.add(obj); const m = { t0: t, t1: t + T, pos, obj, by }; this.missiles.push(m); return m;
+    const pos = path.isCurve || path.getPoint ? (s, o = new V()) => { const u = clamp((s - t) / T, 0, 1); return path.getPoint(clamp(accel ? 0.1 * u + 0.9 * u * u : (u + 1.1 * u * u) / 2.1, 0, 1), o); } : (s, o = new V()) => { const u = clamp((s - t) / T, 0, 1), k = s - t; return bomb ? o.set(lerp(path.x, to.x, u), path.y + (to.y - path.y) * u * u, lerp(path.z, to.z, u)) : o.set(lerp(path.x, to.x, u), lerp(path.y, to.y, u) + 0.5 * G * clamp(k, 0, T) * (T - clamp(k, 0, T)), lerp(path.z, to.z, u)); };
+    // the back end of the projectile: where the motor burns and the smoke starts
+    const tail = (s, o = new V()) => { pos(s, o); if (len) { const a = pos(Math.min(s + 0.02, t + T), new V()), b = pos(Math.max(s - 0.02, t), new V()); a.sub(b); if (a.lengthSq() > 1e-10) o.addScaledVector(a.normalize(), -len); } return o; };
+    obj.visible = false; this.root.add(obj); const m = { t0: t, t1: t + T, pos, tail, obj, by, len: len || 0 }; this.missiles.push(m); return m;
   }
   on_lob(e, push) { const { r, a, t } = e; if (t >= r.dead) return; this.pose(r, t); const p = r.unit.char.bonePos('rHand', new V()), to = new V(); if (!this.targetOf(a.target, t, to)) to.copy(p).add(v1.set(0, 0, 18).applyQuaternion(r.unit.object.quaternion)); to.y = this.ground(to.x, to.z); const T = 1 + p.distanceTo(to) * 0.045; this.#shell(t, T, p, to, 'missile', 0.14, r); push({ t: t + T + 0.9, k: 'boom', p: to, kg: a.kg || 0.35, by: r, snd: r.def.sounds?.impact || 'grenade' }); }
 
@@ -289,7 +310,13 @@ export class Film {
       if (!vis) continue; if (d && t >= d.t0 && d.n) this.#applyDyn(d, t); else { if (r.type === 'machine' && r.popped) this.#unpop(r); this.pose(r, Math.min(t, d ? d.t0 : Infinity)); }
     }
     for (const [id, d] of this.dyn) if (d.kind === 'prop' && d.n && t >= d.t0) { /* handled above */ }
-    for (const m of this.missiles) { const on = t >= m.t0 && t < m.t1; m.obj.visible = on; if (on) { m.pos(t, m.obj.position); m.pos(Math.min(t + 0.02, m.t1), v1); m.pos(Math.max(t - 0.02, m.t0), v2); v1.sub(v2); if (v1.lengthSq() > 1e-8) m.obj.quaternion.setFromUnitVectors(v3.set(0, 0, 1), v1.normalize()); } }
+    for (const m of this.missiles) {
+      const on = t >= m.t0 && t < m.t1; m.obj.visible = on; if (!on) continue;
+      m.pos(t, m.obj.position); m.pos(Math.min(t + 0.02, m.t1), v1); m.pos(Math.max(t - 0.02, m.t0), v2); v1.sub(v2);
+      if (v1.lengthSq() > 1e-8) { v1.normalize(); m.obj.quaternion.setFromUnitVectors(v3.set(0, 0, 1), v1); } // the nose leads, the tail trails
+      // pos() follows the nose, so the body of the projectile hangs behind it: at the moment of firing it is just clear of the tube
+      m.obj.position.addScaledVector(v1, -(m.len || 0) * 0.5);
+    }
   }
   #sample(d, t, out) { const f = clamp((t - d.t0) / STEP, 0, d.n - 1), i = Math.floor(f), k = f - i, A = d.buf[i], B = d.buf[Math.min(i + 1, d.n - 1)]; if (k < 0.01 || A === B) return A; for (let j = 0; j < A.length; j += 7) { for (let c = 0; c < 3; c++) out[j + c] = A[j + c] + (B[j + c] - A[j + c]) * k; q1.fromArray(A, j + 3).slerp(q2.fromArray(B, j + 3), k).toArray(out, j + 3); } return out; }
   #applyDyn(d, t) {

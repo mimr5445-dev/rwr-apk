@@ -10,6 +10,7 @@ const air = (id, name, file, credit, meta, o = {}) => ({ id, kind: 'aircraft', n
 const wpn = (id, name, credit, meta, o = {}) => ({ id, kind: 'weapons', name, src: `${AE}weapons/${id}.glb`, noColor: true, tex: 512, keepClips: false, meta, credit, ...o });
 const prop = (id, name, src, credit, meta = {}, o = {}) => ({ id, kind: 'props', name, src, noColor: true, tex: 512, keepClips: false, meta, credit, ...o });
 const PH = c('Poly Haven', 'Poly Haven', 'CC0', 'https://polyhaven.com');
+const made = (id, kind, name, file, credit, meta = {}) => ({ id, kind, name, made: file, keepClips: false, meta, credit }); // built by build-modern.mjs, build-ww2.mjs and build-props.mjs
 const TRK = { tracked: true, min: 0.4 };
 
 export const items = [
@@ -91,4 +92,25 @@ export const items = [
   prop('tree', 'شجرة', RH + 'models/nature/tree_small_02.glb', PH, { foliage: true }),
   prop('bush', 'شجيرة صحراوية', AE + 'props/wild_rooibos_bush/wild_rooibos_bush_1k.gltf', PH, { foliage: true }),
   prop('date_palm', 'نخلة', CV + 'date-palm.glb', c('Date Palm', 'evolveduk', BY, sf('date-palm-11acf710e6c149daa8d6fb8cdc5d087f')), { foliage: true }),
+  // made inside this repository (tools/build-modern.mjs, build-ww2.mjs and build-props.mjs); the files are already in content/
+  made("abrams", "vehicles", "دبابة أبرامز M1", "vehicles/abrams.glb", c('نماذج مولَّدة برمجياً في الاستوديو', 'Scenario Studio', 'MIT', ''), {"drive": "tracked", "mass": 62000, "speed": 18, "weapon": "cannon", "paint": true, "length": 9.3, "wheels": 14}),
+  made("t90", "vehicles", "دبابة T-90", "vehicles/t90.glb", c('نماذج مولَّدة برمجياً في الاستوديو', 'Scenario Studio', 'MIT', ''), {"drive": "tracked", "mass": 46500, "speed": 17, "weapon": "cannon", "paint": true, "length": 9, "wheels": 12}),
+  made("bradley", "vehicles", "عربة قتال برادلي M2", "vehicles/bradley.glb", c('نماذج مولَّدة برمجياً في الاستوديو', 'Scenario Studio', 'MIT', ''), {"drive": "tracked", "mass": 30000, "speed": 16, "weapon": "autocannon", "paint": true, "length": 7.2, "wheels": 12}),
+  made("m113", "vehicles", "ناقلة جند مدرعة M113", "vehicles/m113.glb", c('نماذج مولَّدة برمجياً في الاستوديو', 'Scenario Studio', 'MIT', ''), {"drive": "tracked", "mass": 12500, "speed": 15, "weapon": "hmg", "paint": true, "length": 5.4, "wheels": 10}),
+  made("btr80", "vehicles", "مدرعة BTR-80", "vehicles/btr80.glb", c('نماذج مولَّدة برمجياً في الاستوديو', 'Scenario Studio', 'MIT', ''), {"drive": "wheeled", "mass": 13600, "speed": 24, "weapon": "autocannon", "paint": true, "length": 7.5, "wheels": 8}),
+  made("humvee", "vehicles", "همفي عسكرية", "vehicles/humvee.glb", c('نماذج مولَّدة برمجياً في الاستوديو', 'Scenario Studio', 'MIT', ''), {"drive": "wheeled", "mass": 3800, "speed": 30, "weapon": "hmg", "paint": true, "length": 5, "wheels": 4}),
+  made("grad", "vehicles", "راجمة BM-21 غراد", "vehicles/grad.glb", c('نماذج مولَّدة برمجياً في الاستوديو', 'Scenario Studio', 'MIT', ''), {"drive": "wheeled", "mass": 13700, "speed": 22, "weapon": "rocket", "paint": true, "length": 8.2, "wheels": 6}),
+  made("technical", "vehicles", "بيكوب مسلح (تقني)", "vehicles/technical.glb", c('نماذج مولَّدة برمجياً في الاستوديو', 'Scenario Studio', 'MIT', ''), {"drive": "wheeled", "mass": 2400, "speed": 28, "weapon": "cannon", "paint": true, "length": 5.3, "wheels": 4}),
+  made("aa23", "vehicles", "مدفع مضاد للطائرات 23 مم", "vehicles/aa23.glb", c('نماذج مولَّدة برمجياً في الاستوديو', 'Scenario Studio', 'MIT', ''), {"drive": "static", "mass": 950, "speed": 0, "weapon": "autocannon", "paint": true, "length": 3.4}),
+  made("t34_85", "vehicles", "دبابة T-34-85", "vehicles/t34_85.glb", c('Muster WWII Model Archive', 'Kenton-GMI/muster-ww2', 'MIT', 'https://github.com/Kenton-GMI/muster-ww2'), {"drive": "tracked", "mass": 32000, "speed": 14, "weapon": "cannon", "paint": true, "length": 8.4, "wheels": 14}),
+  made("tiger1", "vehicles", "دبابة تايغر 1", "vehicles/tiger1.glb", c('Muster WWII Model Archive', 'Kenton-GMI/muster-ww2', 'MIT', 'https://github.com/Kenton-GMI/muster-ww2'), {"drive": "tracked", "mass": 57000, "speed": 10, "weapon": "cannon", "paint": true, "length": 9.4, "wheels": 16}),
+  made("building_a", "props", "بيت ريفي (طابقان)", "props/building_a.glb", c('نماذج مولَّدة برمجياً في الاستوديو', 'Scenario Studio', 'MIT', ''), {}),
+  made("building_b", "props", "عمارة سكنية (٤ طوابق)", "props/building_b.glb", c('نماذج مولَّدة برمجياً في الاستوديو', 'Scenario Studio', 'MIT', ''), {}),
+  made("building_c", "props", "ورشة ومخزن", "props/building_c.glb", c('نماذج مولَّدة برمجياً في الاستوديو', 'Scenario Studio', 'MIT', ''), {}),
+  made("building_burnt", "props", "مبنى مهدّم", "props/building_burnt.glb", c('نماذج مولَّدة برمجياً في الاستوديو', 'Scenario Studio', 'MIT', ''), {}),
+  made("rubble", "props", "ركام أنقاض", "props/rubble.glb", c('نماذج مولَّدة برمجياً في الاستوديو', 'Scenario Studio', 'MIT', ''), {}),
+  made("wall", "props", "جدار طيني", "props/wall.glb", c('نماذج مولَّدة برمجياً في الاستوديو', 'Scenario Studio', 'MIT', ''), {}),
+  made("streetlight", "props", "عمود إنارة", "props/streetlight.glb", c('نماذج مولَّدة برمجياً في الاستوديو', 'Scenario Studio', 'MIT', ''), {}),
+  made("fuel_tank", "props", "خزان وقود", "props/fuel_tank.glb", c('نماذج مولَّدة برمجياً في الاستوديو', 'Scenario Studio', 'MIT', ''), {}),
+  made("sandbag_wall", "props", "سطر أكياس رمل", "props/sandbag_wall.glb", c('نماذج مولَّدة برمجياً في الاستوديو', 'Scenario Studio', 'MIT', ''), {}),
 ];

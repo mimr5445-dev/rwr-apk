@@ -6,6 +6,8 @@ import { ORDNANCE } from '../film/film.js';
 import { PAINTS } from '../film/assets.js';
 import { EXPRESSIONS } from '../rig/character.js';
 import { GROUNDS } from '../world/terrain.js';
+import { PRESETS, presetPlace, presetSky, presetSet } from '../world/places.js';
+import CITIES from '../world/cities.json';
 import { fmtTime, clamp, uid } from '../lib/util.js';
 import { atAngle } from '../film/track.js';
 import { importFiles } from './importer.js';
@@ -130,6 +132,23 @@ export class Inspector {
     return [this.head(actLabel(e, S), btn('', () => { S.edit((p) => { p.events = p.events.filter((x) => x !== e); }); S.select({ type: 'events' }); }, { ic: 'trash', cls: 'ghost', title: 'حذف' })), h('div.scroll', {}, out)];
   }
 
+  // --- ready-made places --------------------------------------------------------------------------------------------------------
+  presets(P) {
+    const S = this.S, out = h('div.presets'), note = h('p.mu', {}, P.place.preset && PRESETS[P.place.preset] ? PRESETS[P.place.preset].doc : 'يضبط التربة والسماء والنباتات، وبعضها يبني المكان: بيوتاً أو خياماً أو سواتر.');
+    const apply = (id) => {
+      const p = PRESETS[id];
+      S.edit(() => {
+        // the set of an earlier place goes, the new one comes; whatever the user added by hand stays
+        P.actors = P.actors.filter((a) => !/^set_/.test(a.id));
+        P.place = presetPlace(id, P.place); Object.assign(P.sky, presetSky(id, P.sky)); if (p.ambience) P.ambience = p.ambience;
+        for (const a of presetSet(id, S.lib, P.id)) P.actors.push({ ...a, id: 'set_' + a.id, acts: [] });
+      }, { level: 'world' });
+      S.topBar(); this.render();
+    };
+    for (const [id, p] of Object.entries(PRESETS)) out.appendChild(h('button.ps' + (P.place.preset === id ? '.on' : ''), { type: 'button', title: p.doc, onclick: () => apply(id) }, h('b', {}, p.name), h('span', {}, p.doc)));
+    return h('div', {}, out, note, P.place.preset ? btn('إزالة مباني المكان', () => { S.edit(() => { P.actors = P.actors.filter((a) => !/^set_/.test(a.id)); delete P.place.preset; }, { level: 'world' }); this.render(); }, { ic: 'trash', cls: 'ghost sm' }) : null);
+  }
+
   // --- scene --------------------------------------------------------------------------------------------------------------------
   scene() {
     const S = this.S, P = S.p, many = S.movie.scenes.length > 1, sky = (k, v, live) => { S.edit(() => { P.sky[k] = v; }, { level: 'none', key: 'sky' + k, ui: false }); S.stage.sky.set(P.sky, S.stage.renderer).then(() => (S.dirty = true)); void live; }, pl = (k, v, l = 'world') => S.edit(() => { P.place[k] = v; }, { level: l });
@@ -137,6 +156,7 @@ export class Inspector {
       select('إطار الصورة', [['1.7778', 'عريض 16:9'], ['2.39', 'سينمائي 2.39:1'], ['1.3333', 'كلاسيكي 4:3'], ['0.5625', 'عمودي 9:16'], ['1', 'مربع 1:1']], String(+(+P.aspect).toFixed(4)), (v) => S.edit(() => { P.aspect = +v === 1.7778 ? 16 / 9 : +v; }, { level: 'none' })), check('اهتزاز الكاميرا من الانفجارات', P.shake !== false, (v) => S.edit(() => { P.shake = v; }, { level: 'none' })),
       this.speeds(P),
       h('h3', {}, 'السماء والضوء'), select('السماء', (S.stage.sky.skies || []).map((s) => [s.id, s.name]), P.sky.sky, (v) => sky('sky', v)), slider('اتجاه الشمس', { min: 0, max: 360, step: 1, value: Math.round((P.sky.turn || 0) * DEG), unit: '°', oninput: (v) => sky('turn', v / DEG) }), slider('الليل', { min: 0, max: 1, step: 0.01, value: P.sky.night || 0, oninput: (v) => sky('night', v) }), slider('التعريض', { min: 0.3, max: 3, step: 0.05, value: P.sky.exposure, oninput: (v) => sky('exposure', v) }), slider('الغبار والضباب', { min: 0, max: 2, step: 0.02, value: P.sky.haze, oninput: (v) => sky('haze', v) }),
+      h('h3', {}, 'المكان الجاهز'), this.presets(P),
       h('h3', {}, 'الأرض'), select('التربة', Object.entries(GROUNDS), P.place.ground, (v) => pl('ground', v)), select('صخور المنحدرات', Object.entries(GROUNDS), P.place.rock, (v) => pl('rock', v)), slider('نباتات وصخور', { min: 0, max: 1.5, step: 0.05, value: P.place.scatter, onchange: (v) => pl('scatter', v) }), slider('منطقة مستوية حول المركز', { min: 0, max: 400, step: 10, value: P.place.flatten, unit: 'م', onchange: (v) => pl('flatten', v) }), slider('مبالغة التضاريس', { min: 0.3, max: 3, step: 0.05, value: P.place.relief, unit: '×', onchange: (v) => pl('relief', v) }), check('صور الأقمار على الأرض (إنترنت)', P.place.satellite, (v) => pl('satellite', v)),
       h('h3', {}, 'الصوت العام'), this.sound('أجواء المكان', P.ambience, (v) => S.edit(() => { P.ambience = v; }, { level: 'none' }), { auto: 'صمت', cat: 'ambience' }), slider('مستوى الأجواء', { min: 0, max: 1.5, step: 0.05, value: P.ambienceGain ?? 0.35, onchange: (v) => S.edit(() => { P.ambienceGain = v; }, { level: 'none' }) }), this.sound('موسيقى', P.music, (v) => S.edit(() => { P.music = v; }, { level: 'none' }), { auto: 'بلا موسيقى', cat: 'imported' }), slider('مستوى الموسيقى', { min: 0, max: 1.5, step: 0.05, value: P.musicGain ?? 0.5, onchange: (v) => S.edit(() => { P.musicGain = v; }, { level: 'none' }) }))];
   }
