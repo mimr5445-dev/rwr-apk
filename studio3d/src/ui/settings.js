@@ -39,7 +39,7 @@ export function openSettings(S) {
     fill(list, U.list.length ? U.list.map(card) : h('p.mu', {}, U.loading ? 'جارٍ تحميل قائمة الإصدارات' : 'لم تُحمّل قائمة الإصدارات بعد. تحقق من الاتصال ثم اضغط «بحث عن تحديث».'));
   };
   const off = U.on((w) => { if (w === 'progress' && live) live.set(U.job); else draw(); });
-  sheet('الإعدادات والتحديثات', [now, U.host && check('تنبيهي عند صدور إصدار جديد', U.auto, (v) => { U.auto = v; }), list], { wide: true, onclose: () => { off(); S.topBar(); } });
+  sheet('الإعدادات والتحديثات', [now, U.host && check('تنبيهي عند صدور إصدار جديد', U.auto, (v) => { U.auto = v; }), check('إرشادات التكوين (الثلث الذهبي)', !!S.guides, (v) => { S.guides = v; }), list], { wide: true, onclose: () => { off(); S.topBar(); } });
   draw(); U.check();
 }
 

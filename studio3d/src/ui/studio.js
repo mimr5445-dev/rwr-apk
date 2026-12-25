@@ -29,7 +29,7 @@ export const PACES = { soldier: [['crawl', 'زحف', 0.6], ['walk', 'مشي', 1.
 export class Studio {
   constructor(root, lib) {
     this.root = root; this.lib = lib; this.t = 0; this.sel = null; this.undoS = []; this.redoS = []; this.dirty = true; this.pace = { soldier: 'walk', machine: 'mid' }; this.autoKey = false; this.snap = true; this.quality = 0; this.view = { path: true };
-    this.canvas = h('canvas', { 'aria-label': 'مشهد الفيلم' }); this.ov = h('canvas.ov'); this.hint = h('div.hint'); this.note = h('span.note', { role: 'status' });
+    this.canvas = h('canvas', { 'aria-label': 'مشهد الفيلم' }); this.ov = h('canvas.ov'); this.hint = h('div.hint'); this.note = h('span.note', { role: 'status' }); this.guides = false;
     this.top = h('header.top'); this.rail = h('nav.rail', { 'aria-label': 'أدوات' }); this.viewEl = h('main.view', {}, this.canvas, this.ov, this.hint, (this.vt = h('div.vtools')));
     this.el = h('div.studio', {}, this.top, this.rail, this.viewEl); root.append(this.el);
     this.stage = new Stage(this.canvas, lib); this.film = this.stage.film; this.mixer = new Mixer(lib); this.film.ctx.voice = (a, x) => (a.sound ? this.mixer.level(a.sound, x) : null);
@@ -101,7 +101,8 @@ export class Studio {
   #tools() {
     this.bThrough = btn('', () => { this.stage.through = !this.stage.through; if (this.stage.through && !this.p.cams.length) { this.stage.through = false; toast('أضف لقطة كاميرا أولاً: حرّك المشهد ثم اضغط «كاميرا».'); } this.bThrough.setAttribute('aria-pressed', this.stage.through); this.dirty = true; }, { ic: 'eye', title: 'النظر من كاميرا الفيلم', on: false });
     this.bShow = btn('', () => this.full(!this.wide), { ic: 'full', title: 'ملء الشاشة', on: false });
-    this.vt.append(this.bThrough, btn('', () => this.focusSel(), { ic: 'focus', title: 'التركيز على المحدد' }), this.bShow);
+    this.bGuides = btn('', () => { this.guides = !this.guides; this.bGuides.setAttribute('aria-pressed', this.guides); this.dirty = true; }, { ic: 'frame', title: 'إرشادات التكوين (الثلث الذهبي)', on: false });
+    this.vt.append(this.bThrough, btn('', () => this.focusSel(), { ic: 'focus', title: 'التركيز على المحدد' }), this.bGuides, this.bShow);
   }
   /** The picture alone. The controls lie over it and go away while the film plays; a touch, the button or Back brings everything back. */
   full(on) { this.wide = on; this.el.classList.toggle('show', on); this.bShow.setAttribute('aria-pressed', on); this.bShow.title = on ? 'الخروج من ملء الشاشة' : 'ملء الشاشة'; this.bShow.setAttribute('aria-label', this.bShow.title); this.bShow.replaceChildren(icon(on ? 'x' : 'full')); if (on) { this.setHint(); this.mode = null; } this.wake(); this.resize(); this.tl.render(); }
@@ -137,7 +138,7 @@ export class Studio {
   scr(p, out = {}) { v3.copy(p).project(this.stage.cam); out.x = (v3.x + 1) / 2 * this.stage.w; out.y = (1 - v3.y) / 2 * this.stage.h; out.ok = v3.z < 1 && v3.z > -1; return out; }
   #overlay() {
     const g = this.ov.getContext('2d'), S = this.stage, W = S.w, H = S.h; g.setTransform(this.od, 0, 0, this.od, 0, 0); g.clearRect(0, 0, W, H); this.hot = []; const thr = S.through && this.p.cams.length;
-    if (thr) { const r = S.frame(); g.save(); g.translate(r.x, r.y); g.beginPath(); g.rect(-1, -1, r.w + 2, r.h + 2); g.clip(); drawOverlay(g, r.w, r.h, this.film, this.t, { clear: false }); g.restore(); return; }
+    if (thr) { const r = S.frame(); g.save(); g.translate(r.x, r.y); g.beginPath(); g.rect(-1, -1, r.w + 2, r.h + 2); g.clip(); drawOverlay(g, r.w, r.h, this.film, this.t, { clear: false, guides: this.guides }); g.restore(); return; }
     if (this.playing || this.el.classList.contains('show')) return; const line = (pts, c, w = 2, dash = []) => { g.strokeStyle = c; g.lineWidth = w; g.setLineDash(dash); g.beginPath(); let up = true; for (const p of pts) { const q = this.scr(p); if (!q.ok) { up = true; continue; } up ? g.moveTo(q.x, q.y) : g.lineTo(q.x, q.y); up = false; } g.stroke(); g.setLineDash([]); };
     const dot = (p, c, label, big) => { const q = this.scr(p); if (!q.ok) return null; const r = big ? 8 : 6; g.beginPath(); g.arc(q.x, q.y, r, 0, 7); g.fillStyle = c; g.fill(); g.lineWidth = 2; g.strokeStyle = '#0b1118'; g.stroke(); if (label) { g.font = '600 11px "IBM Plex Sans Arabic"'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeText(label, q.x, q.y - 12); g.fillStyle = '#fff'; g.fillText(label, q.x, q.y - 12); } return q; };
     const s = this.sel, d = s?.type === 'actor' && this.actor(), r = d && this.rt();
