@@ -14,6 +14,23 @@ let data;
 const load = () => (data ??= Promise.all([json('world/globe/countries-50m.json'), json('world/globe/land-10m.json'), json('world/globe/names.json'), globalHeight()]).then(([c, l, n, g]) => { const F = feature(c, c.objects.countries).features; for (const f of F) { let a = 999, b = 999, x = -999, y = -999; const P = f.geometry ? (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates) : []; let big = null, ba = 0; for (const p of P) { let A = 0, x0 = 999, x1 = -999, y0 = 999, y1 = -999; for (const [u, v] of p[0]) { x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, v); y1 = Math.max(y1, v); } A = (x1 - x0) * (y1 - y0) * Math.cos((y0 + y1) / 2 * D); if (A > ba) { ba = A; big = [(x0 + x1) / 2, (y0 + y1) / 2]; } a = Math.min(a, x0); b = Math.min(b, y0); x = Math.max(x, x1); y = Math.max(y, y1); } Object.assign(f, { P, box: [a, b, x, y], mid: big, size: ba, name: n[f.id]?.[0] || f.properties.name }); } return { F, border: mesh(c, c.objects.countries, (p, q) => p !== q), coast: mesh(l, l.objects.land), G: g }; }));
 const lines = (M, r, color, op) => { const p = []; const a = new V(), b = new V(); for (const L of M.coordinates) for (let i = 1; i < L.length; i++) { const n = Math.max(1, Math.ceil(Math.abs(L[i][0] - L[i - 1][0]) / 2)); for (let k = 0; k < n; k++) { const f = (t) => [L[i - 1][1] + (L[i][1] - L[i - 1][1]) * t, L[i - 1][0] + (L[i][0] - L[i - 1][0]) * t]; xyz(...f(k / n), r, a); xyz(...f((k + 1) / n), r, b); p.push(a.x, a.y, a.z, b.x, b.y, b.z); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); return new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color, transparent: true, opacity: op })); };
 
+/** Offload the bilinear height/water lookups for all globe vertices. Old WebViews use the local loop below. */
+function globeRelief(points, G) {
+  if (typeof Worker === 'undefined' || !G.pixels) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    let worker, timer, done = false;
+    const finish = (value) => { if (done) return; done = true; clearTimeout(timer); worker?.terminate(); resolve(value); };
+    try { worker = new Worker(new URL('./globe-worker.js', import.meta.url), { type: 'module' }); } catch { finish(null); return; }
+    timer = setTimeout(() => finish(null), 20000);
+    worker.onmessage = (e) => { const r = e.data; finish(r.error ? null : r.out); };
+    worker.onerror = () => finish(null);
+    try {
+      const p = G.pixels, h = p.h.slice(), water = p.water.slice(), pts = points.slice();
+      worker.postMessage({ h, water, hw: p.hw, hh: p.hh, ww: p.ww, wh: p.wh, points: pts }, [h.buffer, water.buffer, pts.buffer]);
+    } catch { finish(null); }
+  });
+}
+
 /** Planet with real relief, coastlines and political borders. Pick any point on Earth as the filming location. */
 export async function openWorld(S) {
   S.pause(); S.paused = true; const cv = h('canvas'), lb = h('div.lbls'), side = h('aside.side'), view = h('main.view', {}, cv, lb), P = { ...S.p.place }; const el = h('div.full.world', {}, h('header.top', {}, h('span.name', {}, 'اختيار الموقع'), h('span.sp'), btn('إلغاء', () => close(), { ic: 'x', cls: 'ghost' })), view, side); document.body.append(el);
@@ -21,7 +38,11 @@ export async function openWorld(S) {
   const size = () => { const w = view.clientWidth, y = view.clientHeight; if (!w || !y) return; R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(w, y, false); cam.aspect = w / y; cam.updateProjectionMatrix(); }; const ro = new ResizeObserver(size); ro.observe(view); size(); fill(side, h('div.scroll', {}, h('p.mu', {}, 'تحميل الكرة الأرضية')));
   let W; try { W = await load(); } catch (e) { toast('تعذر تحميل بيانات الكرة الأرضية: ' + e.message, true); return close(); } if (dead) return;
   // ocean floor to summits: the mesh itself carries the relief
-  const geo = new THREE.SphereGeometry(1, 720, 360), pos = geo.attributes.position, nrm = new V(); for (let i = 0; i < pos.count; i++) { nrm.fromBufferAttribute(pos, i).normalize(); const lat = Math.asin(nrm.y) / D, lon = Math.atan2(nrm.x, nrm.z) / D, k = 1 + Math.max(0, W.G.height(lat, lon) * (W.G.water(lat, lon) > 0.5 ? 0 : 1)) / 6371000 * 9; pos.setXYZ(i, nrm.x * k, nrm.y * k, nrm.z * k); geo.attributes.uv.setX(i, geo.attributes.uv.getX(i) + 0.25); }
+  const geo = new THREE.SphereGeometry(1, 720, 360), pos = geo.attributes.position, nrm = new V(), points = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) { nrm.fromBufferAttribute(pos, i).normalize(); points[i * 2] = Math.asin(nrm.y) / D; points[i * 2 + 1] = Math.atan2(nrm.x, nrm.z) / D; }
+  let relief = await globeRelief(points, W.G);
+  if (!relief) { relief = new Float64Array(pos.count); for (let i = 0; i < pos.count; i++) { const lat = points[i * 2], lon = points[i * 2 + 1]; relief[i] = 1 + Math.max(0, W.G.height(lat, lon) * (W.G.water(lat, lon) > 0.5 ? 0 : 1)) / 6371000 * 9; } }
+  for (let i = 0; i < pos.count; i++) { nrm.fromBufferAttribute(pos, i).normalize(); const k = relief[i]; pos.setXYZ(i, nrm.x * k, nrm.y * k, nrm.z * k); geo.attributes.uv.setX(i, geo.attributes.uv.getX(i) + 0.25); }
   geo.computeVertexNormals();
   const day = texture('world/globe/day.webp', { srgb: true, aniso: 8 }), wat = texture('world/globe/water.webp'); const mat = new THREE.MeshStandardMaterial({ map: day, roughness: 1, metalness: 0 }); mat.onBeforeCompile = (s) => { s.uniforms.tW = { value: wat }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tW;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.95,.42,texture2D(tW,vMapUv).r);'); }; const earth = new THREE.Mesh(geo, mat); sc.add(earth);
   const sun = new THREE.DirectionalLight('#fff4e4', 2.7); sc.add(sun, new THREE.AmbientLight('#9db4cc', 0.85)); sc.add(new THREE.Mesh(new THREE.SphereGeometry(1.035, 96, 64), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec3 n;varying vec3 v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}', fragmentShader: 'varying vec3 n;varying vec3 v;void main(){float k=pow(clamp(dot(n,-v)*3.4,0.,1.),2.6);gl_FragColor=vec4(vec3(.32,.56,.95)*k,k);}' })));

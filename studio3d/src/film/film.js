@@ -102,6 +102,7 @@ export class Film {
 
   // --- compile: script -> tracks -> shots -> impacts -> effects, sound and physics cues ---------------------------------------------
   compile() {
+    this._camDirty = true;
     const P = this.project, dur = P.duration + 6; this.clock = new Clock(P.speed, P.duration); this.events = []; this.audio = []; this.missiles.forEach((m) => m.obj?.removeFromParent()); this.missiles = []; this.blasts = []; this.fx.clear(); this.resetSim();
     const dustCol = { sand: [0.74, 0.6, 0.42], temperate_grass: [0.42, 0.38, 0.28], temperate_mud: [0.4, 0.33, 0.25] }[P.place.ground] || [0.64, 0.54, 0.41]; this.dust = dustCol;
     const live = [...this.rt.values()].filter((r) => r.unit);
@@ -386,8 +387,11 @@ export class Film {
   }
 
   // --- camera ------------------------------------------------------------------------------------------------------------
+  cameraDirty() { this._camDirty = true; }
   camera(t, cam) {
-    const K = this.project.cams; if (!K.length) return false; const ks = [...K].sort((a, b) => a.t - b.t); let s = 0; for (let i = 0; i < ks.length; i++) if (ks[i].t <= t + 1e-4 && (i === 0 || ks[i].cut)) s = i; let e = s + 1; while (e < ks.length && !ks[e].cut) e++; const seg = ks.slice(s, e), one = seg.length === 1;
+    const K = this.project.cams;
+    if (this._camArray !== K || this._camDirty || !this._camSorted) { this._camArray = K; this._camSorted = [...K].sort((a, b) => a.t - b.t); this._camDirty = false; }
+    const ks = this._camSorted; if (!ks.length) return false; let s = 0; for (let i = 0; i < ks.length; i++) if (ks[i].t <= t + 1e-4 && (i === 0 || ks[i].cut)) s = i; let e = s + 1; while (e < ks.length && !ks[e].cut) e++; const seg = ks.slice(s, e), one = seg.length === 1;
     const o = [0, 0, 0], g = [0, 0, 0], f = [0, 0], k = one ? seg[0] : null; let i = 0; while (i < seg.length - 1 && seg[i + 1].t <= t) i++; const A = seg[i], B = seg[Math.min(i + 1, seg.length - 1)], u = A === B ? 0 : clamp((t - A.t) / (B.t - A.t), 0, 1);
     const base = (x, out) => { if (!x.follow) return null; const r = this.rt.get(x.follow); if (!r?.track) return null; const d = this.dyn.get(x.follow); if (!(d && t >= d.t0 && this.dynPos(r, t, out))) this.position(r, r.type === 'machine' && t > r.dead && !r.crash ? r.dead : t, out); if (r.crash && t > r.dead) r.crash.fall(t, out); return x.heading ? atAngle(r.track.yaw, Math.min(t, r.dead)) : 0; };
     const world = (x, w) => { const b = new V(), y = base(x, b), p = new V(...x[w]); if (y === null && x.agl) p.y += this.ground(p.x, p.z); if (y !== null) p.applyAxisAngle(v3.set(0, 1, 0), y).add(b); return p; };

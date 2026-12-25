@@ -17,6 +17,16 @@ export class Mixer {
   used(film) { const s = new Set(film.audio.map((a) => a.id)); if (film.audio.some((a) => a.boom)) s.add('boom_far'); for (const q of film.rt.values()) if (q.unit && q.it.drive) this.engines(q).forEach((e) => s.add(e)); if ([...film.rt.values()].some((q) => q.type === 'soldier')) for (let i = 1; i < 5; i++) s.add('step_' + i); if (film.project.ambience) s.add(film.project.ambience); if (this.music(film)) s.add(this.music(film).id); return s; }
   /** the music of a scene, or that of the whole film, which goes on from scene to scene */
   music(film) { const p = film.project; return p.music ? { id: p.music, gain: p.musicGain, from: 0 } : film.score || null; }
+  /**
+   * Decode the scene's sounds after compilation, in small batches. The promises are cached by load(),
+   * so playing immediately still shares the same work instead of fetching and decoding it a second time.
+   */
+  preload(film) {
+    return Promise.resolve().then(async () => {
+      const ids = [...this.used(film)].filter((id) => !this.buf.has(id)), idle = () => new Promise((r) => typeof requestIdleCallback === 'function' ? requestIdleCallback(r, { timeout: 400 }) : setTimeout(r, 32));
+      for (let i = 0; i < ids.length; i += 2) { await Promise.all(ids.slice(i, i + 2).map((id) => this.load(id))); await idle(); }
+    });
+  }
 
   /** Lay the soundtrack for [t0,t1] on any audio context, live or offline. ear(t) -> {p, right} */
   async schedule(ctx, film, t0, t1, ear, start) {

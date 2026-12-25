@@ -66,7 +66,7 @@ export async function globalHeight() {
   const { h, w } = await loadGlobal(), W = h.w, H = h.d.length / 4 / W, W2 = w.w, H2 = w.d.length / 4 / W2;
   const at = (d, W_, H_, x, y) => d[(clamp(y, 0, H_ - 1) * W_ + ((x % W_) + W_) % W_) * 4];
   const bil = (d, W_, H_, lat, lon) => { const x = (lon + 180) / 360 * W_ - 0.5, y = (90 - lat) / 180 * H_ - 0.5, i = Math.floor(x), j = Math.floor(y), u = smooth(0, 1, x - i), v = smooth(0, 1, y - j); return (at(d, W_, H_, i, j) * (1 - u) + at(d, W_, H_, i + 1, j) * u) * (1 - v) + (at(d, W_, H_, i, j + 1) * (1 - u) + at(d, W_, H_, i + 1, j + 1) * u) * v; };
-  return { height: (la, lo) => bil(h.d, W, H, la, lo) / 255 * 6400, water: (la, lo) => bil(w.d, W2, H2, la, lo) / 255 };
+  return { height: (la, lo) => bil(h.d, W, H, la, lo) / 255 * 6400, water: (la, lo) => bil(w.d, W2, H2, la, lo) / 255, pixels: { h: h.d, water: w.d, hw: W, hh: H, ww: W2, wh: H2 } };
 }
 
 // --- noise ----------------------------------------------------------------------------------------------------------
@@ -84,6 +84,15 @@ const ridged = (x, y, o) => { let s = 0, a = 0.5, w = 1; for (let i = 0; i < o; 
 // --- terrain ----------------------------------------------------------------------------------------------------------
 /** Nested grids: 3 m cells where the action happens, coarser towards a 32 km horizon. */
 const LEVELS = [{ n: 320, cell: 3 }, { n: 200, cell: 24 }, { n: 200, cell: 180 }];
+const heightAt = (levels, x, z) => {
+  for (const L of levels) {
+    if (Math.abs(x) >= L.half - L.cell || Math.abs(z) >= L.half - L.cell) continue;
+    const u = (x + L.half) / L.cell, v = (z + L.half) / L.cell, i = Math.floor(u), j = Math.floor(v), fx = u - i, fz = v - j, o = j * L.n + i, d = L.d;
+    const a = d[o], b = d[o + 1], c = d[o + L.n], e = d[o + L.n + 1];
+    return fz > fx ? a + (c - a) * fz + (e - c) * fx : a + (b - a) * fx + (e - b) * fz;
+  }
+  return 0;
+};
 export const GROUNDS = { sand: 'رمال ناعمة', gravel_desert: 'حصى صحراوي', desert_rock: 'صخور صحراوية', cracked_ground: 'أرض متشققة', temperate_grass: 'عشب', temperate_mud: 'تراب وطين' };
 
 const TONE = { gravel_desert: '#ffe0b4', cracked_ground: '#f0dcc8', temperate_grass: '#d8dcb0' };
@@ -133,7 +142,7 @@ export class Terrain {
     if (sea) { const f0 = this.fn; this.fn = (x, z, l) => Math.min(f0(x, z, l) - 14, (raw(x, z, l) - h0) * k); }
     this.crater = [];
     this.#levels();
-    this.#mesh(place);
+    await this.#mesh(place);
     onNote?.(this.src);
   }
 
@@ -145,42 +154,70 @@ export class Terrain {
     });
   }
   /** height of the drawn surface: same triangles as the mesh and as the physics height field */
-  height(x, z) {
-    for (const L of this.levels) {
-      if (Math.abs(x) >= L.half - L.cell || Math.abs(z) >= L.half - L.cell) continue;
-      const u = (x + L.half) / L.cell, v = (z + L.half) / L.cell, i = Math.floor(u), j = Math.floor(v), fx = u - i, fz = v - j, o = j * L.n + i, d = L.d;
-      const a = d[o], b = d[o + 1], c = d[o + L.n], e = d[o + L.n + 1];
-      return fz > fx ? a + (c - a) * fz + (e - c) * fx : a + (b - a) * fx + (e - b) * fz;
-    }
-    return 0;
-  }
+  height(x, z) { return heightAt(this.levels, x, z); }
   surface(x, z) { return Math.max(this.height(x, z), this.seaLevel); }
   normal(x, z, out = new THREE.Vector3(), e = 0.6) { return out.set(this.height(x - e, z) - this.height(x + e, z), 2 * e, this.height(x, z - e) - this.height(x, z + e)).normalize(); }
   field() { const L = this.levels[0]; return { n: L.n, cell: L.cell, data: L.d, x0: -L.half, z0: -L.half }; }
   get limit() { return this.levels[1] ? this.levels[1].half - 60 : 500; }
 
-  #mesh(place) {
+  async #mesh(place) {
+    const levels = this.levels; let data = null;
+    // Module workers are available on the supported Android WebViews. If one cannot start,
+    // the exact same mesh builder runs here rather than leaving the scene without terrain.
+    if (typeof Worker !== 'undefined') { try { data = await this.#workerMesh(levels); } catch { /* main-thread fallback */ } }
+    if (!data) data = levels.map((_, li) => this.#meshData(levels, li));
     this.group.traverse((o) => o.geometry?.dispose()); this.group.clear();
     const mat = this.material(place);
-    this.levels.forEach((L, li) => {
-      const { n, cell, half, d } = L, pos = new Float32Array(n * n * 3), nor = new Float32Array(n * n * 3), idx = [];
-      const inner = li ? this.levels[li - 1].half : 0;
-      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-        const o = j * n + i, x = i * cell - half, z = j * cell - half; let y = d[o];
-        if (li && Math.abs(x) < inner && Math.abs(z) < inner) y = this.levels[li - 1] && Math.max(Math.abs(x), Math.abs(z)) > inner - cell * 1.5 ? Math.min(y, this.height(x, z)) - cell * 0.12 : y - cell;
-        pos[o * 3] = x; pos[o * 3 + 1] = y; pos[o * 3 + 2] = z;
-        const hx = d[o + (i < n - 1 ? 1 : 0)] - d[o - (i > 0 ? 1 : 0)], hz = d[o + (j < n - 1 ? n : 0)] - d[o - (j > 0 ? n : 0)], w = 2 * cell, l = 1 / Math.hypot(hx, w, hz);
-        nor[o * 3] = -hx * l; nor[o * 3 + 1] = w * l; nor[o * 3 + 2] = -hz * l;
-      }
-      for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) {
-        if (li) { const x = i * cell - half, z = j * cell - half, m = inner - cell * 1.6; if (x > -m && x + cell < m && z > -m && z + cell < m) continue; }
-        const o = j * n + i; idx.push(o, o + n, o + n + 1, o, o + n + 1, o + 1);
-      }
+    data.forEach((m, li) => {
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(idx);
-      const m = new THREE.Mesh(g, mat); m.receiveShadow = li === 0; m.name = 'terrain' + li; this.group.add(m);
+      g.setAttribute('position', new THREE.BufferAttribute(m.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.nor, 3)); g.setIndex(Array.isArray(m.idx) ? m.idx : new THREE.BufferAttribute(m.idx, 1));
+      const mesh = new THREE.Mesh(g, mat); mesh.receiveShadow = li === 0; mesh.name = 'terrain' + li; this.group.add(mesh);
     });
     if (this.seaLevel > -1e5) this.group.add(this.#sea());
+  }
+  #meshData(levels, li) {
+    const { n, cell, half, d } = levels[li], pos = new Float32Array(n * n * 3), nor = new Float32Array(n * n * 3), idx = [];
+    const inner = li ? levels[li - 1].half : 0;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const o = j * n + i, x = i * cell - half, z = j * cell - half; let y = d[o];
+      if (li && Math.abs(x) < inner && Math.abs(z) < inner) y = li > 0 && Math.max(Math.abs(x), Math.abs(z)) > inner - cell * 1.5 ? Math.min(y, heightAt(levels, x, z)) - cell * 0.12 : y - cell;
+      pos[o * 3] = x; pos[o * 3 + 1] = y; pos[o * 3 + 2] = z;
+      const hx = d[o + (i < n - 1 ? 1 : 0)] - d[o - (i > 0 ? 1 : 0)], hz = d[o + (j < n - 1 ? n : 0)] - d[o - (j > 0 ? n : 0)], w = 2 * cell, l = 1 / Math.hypot(hx, w, hz);
+      nor[o * 3] = -hx * l; nor[o * 3 + 1] = w * l; nor[o * 3 + 2] = -hz * l;
+    }
+    for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) {
+      if (li) { const x = i * cell - half, z = j * cell - half, m = inner - cell * 1.6; if (x > -m && x + cell < m && z > -m && z + cell < m) continue; }
+      const o = j * n + i; idx.push(o, o + n, o + n + 1, o, o + n + 1, o + 1);
+    }
+    return { pos, nor, idx };
+  }
+  #workerMesh(levels) {
+    if (this._meshBusy) return this._meshBusy.then(() => this.#workerMesh(levels));
+    let worker = this._meshWorker;
+    if (!worker) {
+      try { worker = this._meshWorker = new Worker(new URL('./terrain-worker.js', import.meta.url), { type: 'module' }); }
+      catch (e) { return Promise.reject(e); }
+    }
+    const run = new Promise((resolve, reject) => {
+      let done = false;
+      const finish = (ok, value) => {
+        if (done) return; done = true; clearTimeout(timer);
+        if (ok) { worker.onmessage = null; worker.onerror = null; this._meshWorker = worker; }
+        else { worker.terminate(); if (this._meshWorker === worker) this._meshWorker = null; }
+        ok ? resolve(value) : reject(value);
+      };
+      const timer = setTimeout(() => finish(false, new Error('terrain worker timeout')), 20000);
+      worker.onmessage = (e) => { const r = e.data; if (r.error) finish(false, new Error(r.error)); else finish(true, r.out); };
+      worker.onerror = (e) => finish(false, new Error(e.message || 'terrain worker'));
+      try {
+        // Copy the height arrays: the main thread retains them for the physics height field.
+        const payload = levels.map((L) => ({ ...L, d: L.d.slice() }));
+        worker.postMessage({ levels: payload }, payload.map((L) => L.d.buffer));
+      } catch (e) { finish(false, e); }
+    });
+    this._meshBusy = run;
+    run.then(() => { if (this._meshBusy === run) this._meshBusy = null; }, () => { if (this._meshBusy === run) this._meshBusy = null; });
+    return run;
   }
 
   material({ ground = 'gravel_desert', rock = 'desert_rock', tint } = {}) {

@@ -58,7 +58,7 @@ export function openExport(S) {
   const start = btn('تصدير الفيديو', async () => {
     ctl = new AbortController(); form.style.display = 'none'; start.hidden = true; bar.hidden = false; const T0 = performance.now(), si0 = S.si; let lock; try { lock = await navigator.wakeLock?.request('screen'); } catch { /* optional */ }
     try {
-      const [width, height] = dims(o.r); if (S.pending) S.film.compile(), (S.pending = 0);
+      const [width, height] = dims(o.r); await S.flush();
       const r = await exportFilm({ stage: S.stage, film: S.film, mixer: S.mixer, width, height, fps: o.fps, parts: S.parts(o.all, o.t0, o.t1), bitrate: rate(), format: o.format, signal: ctl.signal, onProgress: (k, m, i, n) => { bar.value = k; const el = (performance.now() - T0) / 1000; note.textContent = i ? `إطار ${i} من ${n}${k > 0.05 ? `، يتبقى نحو ${fmtTime(el / k * (1 - k)).slice(0, 5)}` : ''}` : m; } });
       note.textContent = 'حفظ الملف'; const where = await saveFile(`${safe(o.all || !many ? S.movie.name : `${S.movie.name} - ${S.p.name}`)}.${r.ext}`, r.blob, (k) => (bar.value = k)); s.close(); toast(`حُفظ الفيلم: ${where}${r.audio ? '' : ' (بلا صوت: الجهاز لا يدعم ترميز الصوت)'}${r.codec === 'avc' || o.format !== 'mp4' ? '' : ` (ترميز ${r.codec.toUpperCase()}: قد لا تقبله بعض التطبيقات، جرّب دقة 720)`}`);
     } catch (e) { if (e.name === 'AbortError') { toast('أُلغي التصدير'); s.close(); } else { console.error(e); note.textContent = 'توقف التصدير: ' + (e.message || e); form.style.display = 'grid'; start.hidden = false; bar.hidden = true; } } finally { ctl = null; lock?.release?.(); if (S.si !== si0) await S.scene(si0).catch(() => {}); S.dirty = true; }
