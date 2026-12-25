@@ -15,5 +15,9 @@
 <body>
 <div id="app"></div>
 <div id="boot"><strong>استوديو السيناريو</strong><span id="boot-note">تحميل المكتبة</span><i><b id="boot-bar"></b></i></div>
+<script>
+// An outdated browser engine cannot even read the program, and would stay on this screen for ever.
+window.addEventListener('error', function (e) { var b = document.getElementById('boot-note'); if (b && /SyntaxError/.test(e.message || '')) b.textContent = 'محرك العرض في هاتفك قديم. حدّث Android System WebView وGoogle Chrome من متجر Play، ثم افتح التطبيق من جديد.'; });
+</script>
 </body>
 </html>

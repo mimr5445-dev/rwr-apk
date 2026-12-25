@@ -1,8 +1,8 @@
 /** Releases of the app, read from GitHub, and the state of the update that is running. The Android side is Updater.kt. */
 import { h } from '../ui/dom.js';
 const API = 'https://api.github.com/repos/mimr5445-dev/rwr-apk/releases?per_page=100';
-/** Builds up to this one were signed with throw-away keys: nothing can be installed over them. */
-export const LAST_UNSIGNED = 14;
+/** Builds before this one have another application id: to Android they are a different app, so they are not listed. */
+const FIRST_BUILD = 23;
 const SECTIONS = { 'الإضافات': 'new', 'الميزات': 'feat', 'التحسينات': 'feat', 'الإصلاحات': 'fix', 'تفاصيل أخرى': 'etc' };
 const bundled = Object.fromEntries(Object.entries(import.meta.glob('../../../release-notes/*.md', { eager: true, query: '?raw', import: 'default' })).map(([f, t]) => [f.split('/').pop().slice(0, -3), t]));
 const mem = { get: (k) => { try { return JSON.parse(localStorage.getItem('app.' + k)); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('app.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
@@ -17,7 +17,7 @@ const file = (a) => ({ name: a.name, url: a.browser_download_url, size: a.size, 
 function read(list) {
   const out = [];
   for (const r of list) {
-    if (r.draft || r.prerelease) continue; const t = /^v([\d.]+)-build\.(\d+)/.exec(r.tag_name), apk = r.assets.find((a) => a.name.endsWith('.apk')); if (!t || !apk) continue;
+    if (r.draft || r.prerelease) continue; const t = /^v([\d.]+)-build\.(\d+)/.exec(r.tag_name), apk = r.assets.find((a) => a.name.endsWith('.apk')); if (!t || +t[2] < FIRST_BUILD || !apk) continue;
     const own = sections(r.body), patches = {}, back = {}; for (const a of r.assets) { const p = /^(update|return)-(\d+)-to-(\d+)\.patch$/.exec(a.name); if (p) (p[1] === 'update' ? (patches[p[2]] = file(a)) : (back[p[3]] = file(a))); }
     out.push({ tag: r.tag_name, version: t[1], code: +t[2], at: r.published_at, page: r.html_url, apk: file(apk), patches, back, notes: own.length ? own : sections(bundled[t[1]]) });
   }
@@ -61,8 +61,8 @@ class Updates {
   /** What pressing the button of a release would fetch. here: it opens inside the installed app instead of being installed. */
   plan(r) {
     const { code: c, installed: n = c, canOpen } = this.info; if (this.host && canOpen && r.code === n && c !== n) return { over: false, here: true, patch: false, file: null };
-    if (this.host && canOpen && r.code < n && r.code !== c && r.code > LAST_UNSIGNED) { const patch = r.code > c ? r.patches[c] : this.list.find((x) => x.code === n)?.back[r.code]; return { over: false, here: true, patch: !!patch, file: patch || r.apk }; }
-    const over = !!this.host && c > LAST_UNSIGNED && r.code > c, patch = over && r.patches[c]; return { over, here: false, patch: !!patch, file: patch || r.apk };
+    if (this.host && canOpen && r.code < n && r.code !== c) { const patch = r.code > c ? r.patches[c] : this.list.find((x) => x.code === n)?.back[r.code]; return { over: false, here: true, patch: !!patch, file: patch || r.apk }; }
+    const over = !!this.host && r.code > c, patch = over && r.patches[c]; return { over, here: false, patch: !!patch, file: patch || r.apk };
   }
   get running() { return this.job && !['error', 'cancelled', 'saved', 'opened', 'permission'].includes(this.job.state); }
   start(r, save) {

@@ -8,11 +8,12 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.aistudio.scenariostudio.rwxkmt"
+        // The identity of the app on a phone: never change it. Up to 2.2.0 the app had another one and other keys.
+        applicationId = "com.mimr5445.scenariostudio"
         minSdk = 24
         targetSdk = 36
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1 // the build number; Android only accepts a higher one
-        versionName = "2.2.0"
+        versionName = "3.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -27,6 +28,10 @@ android {
                 storePassword = System.getenv("KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("KEY_ALIAS")
                 keyPassword = System.getenv("KEY_PASSWORD")
+                // All three kinds of signature: some phone makers' installers look for more than the one Android needs.
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
         getByName("debug") {

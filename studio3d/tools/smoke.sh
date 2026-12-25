@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs the APK on the running emulator and drives the studio through DevTools. Results go to shots/.
 set -u
-PKG=com.aistudio.scenariostudio.rwxkmt
+PKG=com.mimr5445.scenariostudio
 mkdir -p shots
 adb install -r "$1" || exit 1
 adb shell settings put secure immersive_mode_confirmations confirmed

@@ -9,7 +9,7 @@
         android:shortcutLongLabel="@string/latest_release_long">
         <intent
             android:action="com.example.LATEST"
-            android:targetPackage="com.aistudio.scenariostudio.rwxkmt"
+            android:targetPackage="com.mimr5445.scenariostudio"
             android:targetClass="com.example.StudioActivity" />
     </shortcut>
 </shortcuts>
